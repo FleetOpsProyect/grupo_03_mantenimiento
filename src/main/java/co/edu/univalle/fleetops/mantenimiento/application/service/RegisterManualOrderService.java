@@ -12,10 +12,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Optional;
 
 @Service
 public class RegisterManualOrderService implements RegisterManualOrderUseCase {
+
+    private static final ZoneId BOGOTA_ZONE = ZoneId.of("America/Bogota");
 
     private final OrderRepositoryPort orderRepositoryPort;
     private final VehicleServiceClientPort vehicleServiceClientPort;
@@ -49,10 +52,11 @@ public class RegisterManualOrderService implements RegisterManualOrderUseCase {
         // 2. Asignar estado inicial PENDIENTE (SCHEDULED_PENDING) y origen MANUAL
         order.setStatus(MaintenanceStatus.SCHEDULED_PENDING);
         order.setOrigin(MaintenanceOrigin.MANUAL);
+        LocalDateTime now = LocalDateTime.now(BOGOTA_ZONE);
         if (order.getCreatedAt() == null) {
-            order.setCreatedAt(LocalDateTime.now());
+            order.setCreatedAt(now);
         }
-        order.setUpdatedAt(LocalDateTime.now());
+        order.setUpdatedAt(now);
 
         // 3. Persistir la orden de mantenimiento
         MaintenanceOrder savedOrder = orderRepositoryPort.save(order);

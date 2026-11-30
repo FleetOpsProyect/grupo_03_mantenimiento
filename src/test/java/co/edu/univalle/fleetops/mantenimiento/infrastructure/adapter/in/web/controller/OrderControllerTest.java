@@ -7,7 +7,6 @@ import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceOrig
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceStatus;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceType;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.RegisterManualOrderUseCase;
-import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.GlobalExceptionHandler;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = {OrderController.class, GlobalExceptionHandler.class})
+@WebMvcTest(OrderController.class)
 class OrderControllerTest {
 
     @Autowired
