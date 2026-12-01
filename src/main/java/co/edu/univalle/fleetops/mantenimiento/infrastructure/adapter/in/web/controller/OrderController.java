@@ -1,29 +1,99 @@
 package co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.controller;
 
 import co.edu.univalle.fleetops.mantenimiento.domain.model.MaintenanceOrder;
+import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceStatus;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceType;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.RegisterManualOrderUseCase;
+import co.edu.univalle.fleetops.mantenimiento.domain.port.in.UpdateOrderStatusUseCase;
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.AssignTechnicianRequest;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.CreateManualOrderRequest;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.CreateManualOrderResponse;
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.OrderUpdateResponse;
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.UpdateOrderStatusRequest;
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.exception.InvalidRequestException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Locale;
+import java.util.UUID;
 
 @RestController
 @RequestMapping
 @Tag(name = "Órdenes de Mantenimiento", description = "Endpoints para la gestión de órdenes de trabajo")
 public class OrderController {
 
-    private final RegisterManualOrderUseCase registerManualOrderUseCase;
+    private static final String INVALID_STATUS_MESSAGE = "El estado debe ser EN_PROCESO o COMPLETADO";
 
-    public OrderController(RegisterManualOrderUseCase registerManualOrderUseCase) {
+    private final RegisterManualOrderUseCase registerManualOrderUseCase;
+    private final UpdateOrderStatusUseCase updateOrderStatusUseCase;
+
+    public OrderController(RegisterManualOrderUseCase registerManualOrderUseCase,
+                           UpdateOrderStatusUseCase updateOrderStatusUseCase) {
         this.registerManualOrderUseCase = registerManualOrderUseCase;
+        this.updateOrderStatusUseCase = updateOrderStatusUseCase;
+    }
+
+    @PutMapping({"/maintenance/{id}/status", "/mantenimientos/{id}/estado"})
+    @Operation(summary = "Iniciar o completar una orden de mantenimiento (HU-08)",
+            description = "Transiciones permitidas: PROGRAMADO_PENDIENTE -> EN_PROCESO -> COMPLETADO. "
+                    + "Completar exige un técnico asignado y publica maintenance_completed_event "
+                    + "para que Vehículos reactive la unidad.")
+    public ResponseEntity<OrderUpdateResponse> updateStatus(
+            @PathVariable("id") UUID id,
+            @Valid @RequestBody UpdateOrderStatusRequest request) {
+
+        MaintenanceOrder order = updateOrderStatusUseCase.updateStatus(id, parseStatus(request.getEstado()));
+        String message = order.getStatus() == MaintenanceStatus.COMPLETED
+                ? "Orden de mantenimiento completada exitosamente"
+                : "Orden de mantenimiento iniciada exitosamente";
+
+        return ResponseEntity.ok(OrderUpdateResponse.builder()
+                .ordenId(order.getId())
+                .estado(toSpanish(order.getStatus()))
+                .mensaje(message)
+                .build());
+    }
+
+    @PutMapping({"/maintenance/{id}/technician", "/mantenimientos/{id}/tecnico"})
+    @Operation(summary = "Asignar el técnico responsable de una orden")
+    public ResponseEntity<OrderUpdateResponse> assignTechnician(
+            @PathVariable("id") UUID id,
+            @Valid @RequestBody AssignTechnicianRequest request) {
+
+        MaintenanceOrder order = updateOrderStatusUseCase.assignTechnician(id, request.getTecnicoId());
+
+        return ResponseEntity.ok(OrderUpdateResponse.builder()
+                .ordenId(order.getId())
+                .estado(toSpanish(order.getStatus()))
+                .tecnicoId(order.getTechnicianId())
+                .mensaje("Técnico asignado exitosamente")
+                .build());
+    }
+
+    private static MaintenanceStatus parseStatus(String value) {
+        return switch (value.trim().toUpperCase(Locale.ROOT)) {
+            case "EN_PROCESO", "IN_PROGRESS" -> MaintenanceStatus.IN_PROGRESS;
+            case "COMPLETADO", "COMPLETED" -> MaintenanceStatus.COMPLETED;
+            default -> throw new InvalidRequestException("estado", "VALOR_NO_PERMITIDO", INVALID_STATUS_MESSAGE);
+        };
+    }
+
+    private static String toSpanish(MaintenanceStatus status) {
+        return switch (status) {
+            case SCHEDULED_PENDING -> "PROGRAMADO_PENDIENTE";
+            case IN_PROGRESS -> "EN_PROCESO";
+            case COMPLETED -> "COMPLETADO";
+            case CANCELLED -> "CANCELADO";
+        };
     }
 
     @PostMapping({"/mantenimientos", "/maintenance"})

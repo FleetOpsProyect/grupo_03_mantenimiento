@@ -156,10 +156,10 @@ SPRING_DATASOURCE_USERNAME=<tu-usuario-db>
 SPRING_DATASOURCE_PASSWORD=<tu-contraseña-db>
 
 # Mensajería Asíncrona (AWS SNS / SQS)
-AWS_REGION=us-east-1
+AWS_REGION=us-east-2
 AWS_ACCESS_KEY_ID=<tu-access-key-id>
 AWS_SECRET_ACCESS_KEY=<tu-secret-access-key>
-AWS_SNS_TOPIC_ARN=arn:aws:sns:us-east-1:<account-id>:fleetops-maintenance-events
+AWS_SNS_TOPIC_ARN=arn:aws:sns:us-east-2:<account-id>:fleetops-maintenance-events.fifo
 AWS_SQS_INCIDENT_QUEUE=fleetops-maintenance-incidents
 
 # Integración con Microservicio de Vehículos
@@ -199,6 +199,35 @@ Una vez iniciado el microservicio, verifica los endpoints principales:
 | **OpenAPI Spec** | Especificación JSON de la API | http://localhost:8083/v3/api-docs |
 
 > El Actuator responde en un puerto de gestión propio (`MANAGEMENT_PORT`, por defecto `18001`), separado del puerto de la API. En producción ese puerto solo debe estar abierto en el Security Group para la IP de monitoreo. Dentro del contenedor de producción los logs salen en JSON (formato ECS) para que Loki los indexe.
+
+### Ciclo de vida de una orden (HU-08)
+
+| Paso | Endpoint | Body | Respuestas |
+|---|---|---|---|
+| Asignar técnico | `PUT /maintenance/{id}/technician` | `{"tecnico_id": "<uuid>"}` | 200, 400, 404 (orden o técnico), 409 (orden finalizada), 422 (técnico inactivo) |
+| Iniciar | `PUT /maintenance/{id}/status` | `{"estado": "EN_PROCESO"}` | 200, 400, 404, 409 (transición inválida) |
+| Completar | `PUT /maintenance/{id}/status` | `{"estado": "COMPLETADO"}` | 200, 400, 404, 409, 422 (sin técnico asignado) |
+
+Los alias en español `/mantenimientos/{id}/estado` y `/mantenimientos/{id}/tecnico` también funcionan, y `estado` acepta `IN_PROGRESS` / `COMPLETED`.
+
+Al completar, la orden y el evento `maintenance_completed_event` se guardan en la **misma transacción** (tabla `outbox_message`). El relay del outbox (`scheduler.outbox-relay.fixed-delay-ms`, 5 s por defecto) lo publica en el topic SNS FIFO con `MessageGroupId = vehicle_id`, `MessageDeduplicationId = event_id` y el atributo `event_type`; MS Vehículos lo consume para reactivar el vehículo. Si SNS falla, el mensaje se reintenta con backoff y queda `FAILED` tras 3 intentos. Con SNS deshabilitado (`AWS_SNS_ENABLED=false`) el relay no corre y los eventos quedan pendientes.
+
+```json
+{
+  "event_id": "b3c1...",
+  "event_type": "maintenance_completed_event",
+  "occurred_at": "2026-12-01T20:00:00Z",
+  "data": {
+    "maintenance_id": "4f9a...",
+    "vehicle_id": "018f...",
+    "maintenance_type": "CORRECTIVO",
+    "incident_id": "4b6c...",
+    "completed_at": "2026-12-01T20:00:00Z"
+  }
+}
+```
+
+`incident_id` solo aparece en órdenes correctivas originadas por un incidente.
 
 ## Comandos útiles
 
@@ -259,7 +288,7 @@ grupo_03_mantenimiento/
 | **S0** |  Completado | Arquetipo base, arquitectura hexagonal, CI/CD con SonarCloud, DevOps inicial y DAS |
 | **S1** |  Completado | HU-01 (Reglas preventivas), HU-02 (Scheduler diario multicriterio), HU-03 (Órdenes manuales) y HU-04 (Consumo de incidentes) |
 | **S2** |  Planificado | HU-05 (Consulta y filtros dinámicos), HU-06 (Detalle y bitácora), HU-07 (Órdenes asignadas al técnico) |
-| **S3** |  Planificado | HU-08 (Finalización de orden y reactivación vía Outbox), HU-09 (Bitácora de avances técnicos) |
+| **S3** |  En progreso | HU-08 (Finalización de orden y reactivación vía Outbox) completada; HU-09 (Bitácora de avances técnicos) planificada |
 | **S4** |  Planificado | Pruebas de estrés y carga, observabilidad integral y consolidación de release para producción |
 
 ## Flujo de trabajo
