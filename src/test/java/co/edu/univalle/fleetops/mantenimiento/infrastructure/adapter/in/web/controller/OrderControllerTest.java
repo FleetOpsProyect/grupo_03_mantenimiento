@@ -21,6 +21,7 @@ import java.util.UUID;
 
 import static org.hamcrest.Matchers.is;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -39,7 +40,7 @@ class OrderControllerTest {
     private UpdateOrderStatusUseCase updateOrderStatusUseCase;
 
     @Test
-    @DisplayName("Debe responder 201 Created al registrar exitosamente una orden manual válida en POST /mantenimientos")
+    @DisplayName("Debe responder 201 Created al registrar exitosamente una orden manual válida en POST /maintenance")
     void shouldReturn201WhenManualOrderPayloadIsValid() throws Exception {
         UUID orderId = UUID.randomUUID();
         UUID vehicleId = UUID.randomUUID();
@@ -66,7 +67,7 @@ class OrderControllerTest {
                 }
                 """.formatted(vehicleId);
 
-        mockMvc.perform(post("/mantenimientos")
+        mockMvc.perform(post("/maintenance")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isCreated())
@@ -84,7 +85,7 @@ class OrderControllerTest {
                 }
                 """;
 
-        mockMvc.perform(post("/mantenimientos")
+        mockMvc.perform(post("/maintenance")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isBadRequest())
@@ -103,7 +104,7 @@ class OrderControllerTest {
                 }
                 """.formatted(UUID.randomUUID());
 
-        mockMvc.perform(post("/mantenimientos")
+        mockMvc.perform(post("/maintenance")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isBadRequest())
@@ -122,7 +123,7 @@ class OrderControllerTest {
                 }
                 """.formatted(UUID.randomUUID());
 
-        mockMvc.perform(post("/mantenimientos")
+        mockMvc.perform(post("/maintenance")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isBadRequest())
@@ -146,7 +147,7 @@ class OrderControllerTest {
                 }
                 """.formatted(vehicleId);
 
-        mockMvc.perform(post("/mantenimientos")
+        mockMvc.perform(post("/maintenance")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isNotFound())
@@ -170,7 +171,7 @@ class OrderControllerTest {
                 }
                 """.formatted(vehicleId);
 
-        mockMvc.perform(post("/mantenimientos")
+        mockMvc.perform(post("/maintenance")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isBadGateway())
@@ -211,5 +212,16 @@ class OrderControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.orden_id", is(orderId.toString())))
                 .andExpect(jsonPath("$.mensaje", is("Orden de mantenimiento creada exitosamente")));
+    }
+
+    @Test
+    @DisplayName("La ruta en español POST /mantenimientos ya no existe: responde 404")
+    void shouldNotExposeSpanishCreateRoute() throws Exception {
+        mockMvc.perform(post("/mantenimientos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isNotFound());
+
+        verifyNoInteractions(registerManualOrderUseCase);
     }
 }
