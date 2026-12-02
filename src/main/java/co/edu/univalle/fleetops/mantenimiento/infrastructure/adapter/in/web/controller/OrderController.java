@@ -3,19 +3,23 @@ package co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.con
 import co.edu.univalle.fleetops.mantenimiento.domain.model.MaintenanceOrder;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceStatus;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceType;
+import co.edu.univalle.fleetops.mantenimiento.domain.port.in.GetOrderDetailUseCase;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.RegisterManualOrderUseCase;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.UpdateOrderStatusUseCase;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.AssignTechnicianRequest;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.CreateManualOrderRequest;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.CreateManualOrderResponse;
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.OrderDetailResponse;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.OrderUpdateResponse;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.UpdateOrderStatusRequest;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.exception.InvalidRequestException;
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.mapper.OrderDetailWebMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -35,11 +39,27 @@ public class OrderController {
 
     private final RegisterManualOrderUseCase registerManualOrderUseCase;
     private final UpdateOrderStatusUseCase updateOrderStatusUseCase;
+    private final GetOrderDetailUseCase getOrderDetailUseCase;
+    private final OrderDetailWebMapper orderDetailWebMapper;
 
     public OrderController(RegisterManualOrderUseCase registerManualOrderUseCase,
-                           UpdateOrderStatusUseCase updateOrderStatusUseCase) {
+                           UpdateOrderStatusUseCase updateOrderStatusUseCase,
+                           GetOrderDetailUseCase getOrderDetailUseCase,
+                           OrderDetailWebMapper orderDetailWebMapper) {
         this.registerManualOrderUseCase = registerManualOrderUseCase;
         this.updateOrderStatusUseCase = updateOrderStatusUseCase;
+        this.getOrderDetailUseCase = getOrderDetailUseCase;
+        this.orderDetailWebMapper = orderDetailWebMapper;
+    }
+
+    @GetMapping("/maintenance/{id}")
+    @Operation(summary = "Consultar el detalle completo de una orden de mantenimiento (HU-06)",
+            description = "Retorna la orden con sus intervenciones de bitácora y adjuntos en orden cronológico. "
+                    + "Exige formato UUID v4 estricto en el identificador de ruta.")
+    public ResponseEntity<OrderDetailResponse> getOrderDetail(@PathVariable("id") String id) {
+        UUID orderId = orderDetailWebMapper.parseUuidV4(id);
+        MaintenanceOrder order = getOrderDetailUseCase.getOrderDetail(orderId);
+        return ResponseEntity.ok(orderDetailWebMapper.toDetailResponse(order));
     }
 
     @PutMapping("/maintenance/{id}/status")
