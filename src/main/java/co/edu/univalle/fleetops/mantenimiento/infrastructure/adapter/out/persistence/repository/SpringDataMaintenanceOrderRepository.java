@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -60,5 +61,33 @@ public interface SpringDataMaintenanceOrderRepository
             @Param("vehicleId") UUID vehicleId,
             @Param("technicianId") UUID technicianId,
             @Param("maintenanceType") String maintenanceType
+    );
+
+    @Query(value = "SELECT status, COUNT(*) FROM maintenance_order " +
+                   "WHERE (:status IS NULL OR status = :status) " +
+                   "AND (:maintenanceType IS NULL OR maintenance_type = :maintenanceType) " +
+                   "AND (CAST(:vehicleId AS UUID) IS NULL OR vehicle_id = :vehicleId) " +
+                   "AND (CAST(:technicianId AS UUID) IS NULL OR technician_id = :technicianId) " +
+                   "GROUP BY status",
+           nativeQuery = true)
+    List<Object[]> countByStatusFiltered(
+            @Param("status") String status,
+            @Param("maintenanceType") String maintenanceType,
+            @Param("vehicleId") UUID vehicleId,
+            @Param("technicianId") UUID technicianId
+    );
+
+    @Query(value = "SELECT maintenance_type, COUNT(*) FROM maintenance_order " +
+                   "WHERE (:status IS NULL OR status = :status) " +
+                   "AND (:maintenanceType IS NULL OR maintenance_type = :maintenanceType) " +
+                   "AND (CAST(:vehicleId AS UUID) IS NULL OR vehicle_id = :vehicleId) " +
+                   "AND (CAST(:technicianId AS UUID) IS NULL OR technician_id = :technicianId) " +
+                   "GROUP BY maintenance_type",
+           nativeQuery = true)
+    List<Object[]> countByTypeFiltered(
+            @Param("status") String status,
+            @Param("maintenanceType") String maintenanceType,
+            @Param("vehicleId") UUID vehicleId,
+            @Param("technicianId") UUID technicianId
     );
 }
