@@ -7,7 +7,7 @@ Análisis del microservicio con dos enfoques:
 
 Antes de ejecutar cualquier herramienta, lea el alcance en [scope.md](scope.md).
 
-## Estructura
+## Actualizar el paquete nginx en la EC2 (sin cambio de código) `2a8bb94`: `server_tokens off` en `deploy/nginx/security.conf` `2a8bb94`: `Strict-Transport-Security` en `deploy/nginx/security.conf` `2a8bb94`: `SecurityHeadersFilter` `2a8bb94`: `SecurityHeadersFilter` (`same-origin`) `2a8bb94`: `SecurityHeadersFilter` (`Cache-Control: no-store` por defecto) | Corregido | || Corregido | || Corregido | || Corregido en el repositorio; pendiente de aplicar en la EC2 | || Corregido en el repositorio; pendiente de aplicar en la EC2 | || Pendiente: se aplica en la EC2 | |Estructura
 
 | Ruta | Contenido |
 |------|-----------|
@@ -78,12 +78,12 @@ strix -n -t ./ -t http://host.docker.internal:8083 --scan-mode quick --max-budge
 
 | ID | Hallazgo | Microservicio | Detectado por (ZAP / Strix / ambos) | Severidad | ¿Reproducido? (evidencia) | Corrección aplicada (commit) | Estado (corregido / pendiente / falso positivo) | Resultado de la segunda ejecución |
 |----|----------|---------------|-------------------------------------|-----------|---------------------------|------------------------------|-------------------------------------------------|-----------------------------------|
-| 1 | nginx 1.30.6 con vulnerabilidades conocidas (3 altas, 4 medias, 2 bajas según la base de ZAP) | Mantenimiento (proxy nginx de la EC2) | ZAP | Alta | Sí: `curl -D - https://fleetops-mantenimiento.duckdns.org:6767/v3/api-docs` devuelve `Server: nginx/1.30.6` | | Pendiente | |
-| 2 | El header `Server` revela la versión de nginx | Mantenimiento (proxy nginx de la EC2) | ZAP | Baja | Sí: mismo `curl` que el ID 1 | | Pendiente | |
-| 3 | Falta `Strict-Transport-Security` (HSTS) | Mantenimiento (proxy nginx de la EC2) | ZAP | Baja | Sí: el header no aparece en la respuesta HTTPS | | Pendiente | |
-| 4 | Falta `X-Content-Type-Options: nosniff` | Mantenimiento | ZAP | Baja | Sí: el header no aparece en la respuesta | | Pendiente | |
-| 5 | Falta `Cross-Origin-Resource-Policy` | Mantenimiento | ZAP | Baja | Sí: el header no aparece en la respuesta | | Pendiente | |
-| 6 | `/v3/api-docs` sin `Cache-Control` explícito | Mantenimiento | ZAP | Informativa | Sí | | Pendiente | |
+| 1 | nginx 1.30.6 con vulnerabilidades conocidas (3 altas, 4 medias, 2 bajas según la base de ZAP) | Mantenimiento (proxy nginx de la EC2) | ZAP | Alta | Sí: `curl -D - https://fleetops-mantenimiento.duckdns.org:6767/v3/api-docs` devuelve `Server: nginx/1.30.6` | Actualizar el paquete nginx en la EC2 (sin cambio de código) | Pendiente: se aplica en la EC2 | |
+| 2 | El header `Server` revela la versión de nginx | Mantenimiento (proxy nginx de la EC2) | ZAP | Baja | Sí: mismo `curl` que el ID 1 | `2a8bb94`: `server_tokens off` en `deploy/nginx/security.conf` | Corregido en el repositorio; pendiente de aplicar en la EC2 | |
+| 3 | Falta `Strict-Transport-Security` (HSTS) | Mantenimiento (proxy nginx de la EC2) | ZAP | Baja | Sí: el header no aparece en la respuesta HTTPS | `2a8bb94`: `Strict-Transport-Security` en `deploy/nginx/security.conf` | Corregido en el repositorio; pendiente de aplicar en la EC2 | |
+| 4 | Falta `X-Content-Type-Options: nosniff` | Mantenimiento | ZAP | Baja | Sí: el header no aparece en la respuesta | `2a8bb94`: `SecurityHeadersFilter` | Corregido | |
+| 5 | Falta `Cross-Origin-Resource-Policy` | Mantenimiento | ZAP | Baja | Sí: el header no aparece en la respuesta | `2a8bb94`: `SecurityHeadersFilter` (`same-origin`) | Corregido | |
+| 6 | `/v3/api-docs` sin `Cache-Control` explícito | Mantenimiento | ZAP | Informativa | Sí | `2a8bb94`: `SecurityHeadersFilter` (`Cache-Control: no-store` por defecto) | Corregido | |
 | 7 | Content-Type inesperado (`text/html`) en `/swagger-ui/index.html` y en la página 404 de la raíz | Mantenimiento | ZAP | Baja | Sí | No aplica | Falso positivo: Swagger UI es HTML por diseño | |
 | 8 | Respuestas 4xx en los endpoints | Mantenimiento | ZAP | Informativa | Sí: ZAP envía el texto `id` como UUID y el servicio responde 400 | No aplica | Falso positivo: es la validación esperada | |
 | 9 | User Agent Fuzzer | Mantenimiento | ZAP | Informativa | Sí | No aplica | Falso positivo: el servicio responde igual a todos los User-Agent | |
