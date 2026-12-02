@@ -22,6 +22,7 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.List;
 
@@ -60,6 +61,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleUnreadable(HttpMessageNotReadableException ex, HttpServletRequest req) {
         // JSON mal formado o tipos incorrectos (p. ej. un vehicle_id que no es UUID)
         return build(HttpStatus.BAD_REQUEST, ApiError.of("MALFORMED_REQUEST", INVALID_REQUEST_MESSAGE, req.getRequestURI()));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest req) {
+        // P. ej. un {id} de la ruta que no es UUID: se rechaza sin consultar la base de datos
+        List<ApiError.FieldError> errors = List.of(new ApiError.FieldError(ex.getName(), "FORMATO_INVALIDO"));
+        return build(HttpStatus.BAD_REQUEST,
+                ApiError.withErrors("VALIDATION_ERROR", INVALID_REQUEST_MESSAGE, req.getRequestURI(), errors));
     }
 
     // ---------- Excepciones de dominio ----------

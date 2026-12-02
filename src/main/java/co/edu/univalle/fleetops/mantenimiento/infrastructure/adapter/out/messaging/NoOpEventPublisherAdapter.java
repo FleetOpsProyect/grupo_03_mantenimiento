@@ -15,4 +15,13 @@ public class NoOpEventPublisherAdapter implements EventPublisherPort {
     public void publish(String destination, String subject, Object payload) {
         LOG.debug("No-op publish (SNS deshabilitado): destination={}, subject={}", destination, subject);
     }
+
+    /**
+     * Fails on purpose: the outbox relay must not mark an event as SENT when nothing was published.
+     */
+    @Override
+    public void publish(OutboundEvent event) {
+        throw new IllegalStateException("AWS SNS está deshabilitado: el evento " + event.deduplicationId()
+                + " no se puede publicar");
+    }
 }

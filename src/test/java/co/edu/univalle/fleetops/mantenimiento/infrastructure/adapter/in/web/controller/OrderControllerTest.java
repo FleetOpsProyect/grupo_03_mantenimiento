@@ -7,6 +7,7 @@ import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceOrig
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceStatus;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceType;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.RegisterManualOrderUseCase;
+import co.edu.univalle.fleetops.mantenimiento.domain.port.in.UpdateOrderStatusUseCase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +34,9 @@ class OrderControllerTest {
 
     @MockitoBean
     private RegisterManualOrderUseCase registerManualOrderUseCase;
+
+    @MockitoBean
+    private UpdateOrderStatusUseCase updateOrderStatusUseCase;
 
     @Test
     @DisplayName("Debe responder 201 Created al registrar exitosamente una orden manual válida en POST /mantenimientos")
