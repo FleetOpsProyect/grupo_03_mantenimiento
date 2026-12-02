@@ -14,6 +14,9 @@ public interface OrderRepositoryPort {
 
     Optional<MaintenanceOrder> findById(UUID id);
 
+    /** Loads the order and locks its row until the current transaction ends. */
+    Optional<MaintenanceOrder> findByIdForUpdate(UUID id);
+
     Optional<MaintenanceOrder> findActiveOrderByVehicleId(UUID vehicleId);
 
     Optional<MaintenanceOrder> findActiveOrderByVehicleIdAndType(UUID vehicleId, MaintenanceType maintenanceType);

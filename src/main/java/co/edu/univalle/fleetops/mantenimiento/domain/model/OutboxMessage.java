@@ -27,6 +27,8 @@ public class OutboxMessage {
     private String payload;
     private OutboxStatus status;
     private Integer retryCount;
+    private String messageGroupId;
+    private String deduplicationId;
     private String errorMessage;
     private LocalDateTime createdAt;
     private LocalDateTime processedAt;

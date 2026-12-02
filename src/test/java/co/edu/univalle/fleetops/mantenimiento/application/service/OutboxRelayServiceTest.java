@@ -1,0 +1,142 @@
+package co.edu.univalle.fleetops.mantenimiento.application.service;
+
+import co.edu.univalle.fleetops.mantenimiento.domain.model.OutboxMessage;
+import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.OutboxStatus;
+import co.edu.univalle.fleetops.mantenimiento.domain.port.out.EventPublisherPort;
+import co.edu.univalle.fleetops.mantenimiento.domain.port.out.EventPublisherPort.OutboundEvent;
+import co.edu.univalle.fleetops.mantenimiento.domain.port.out.OutboxRepositoryPort;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class OutboxRelayServiceTest {
+
+    @Mock
+    private OutboxRepositoryPort outboxRepository;
+    @Mock
+    private EventPublisherPort eventPublisher;
+
+    private OutboxRelayService relay() {
+        return new OutboxRelayService(outboxRepository, eventPublisher, 50);
+    }
+
+    private static OutboxMessage completedEventRow(UUID id, String payload) {
+        return OutboxMessage.builder()
+                .id(id)
+                .aggregateId(UUID.randomUUID())
+                .eventType("maintenance_completed_event")
+                .destination("mantenimiento.finalizado")
+                .routingKey("mantenimiento.finalizado")
+                .payload(payload)
+                .messageGroupId("vehicle-1")
+                .deduplicationId(id.toString())
+                .status(OutboxStatus.PENDING)
+                .retryCount(0)
+                .build();
+    }
+
+    @Test
+    @DisplayName("Publica cada mensaje pendiente y lo marca SENT")
+    void shouldPublishAndMarkAsSent() {
+        UUID id = UUID.randomUUID();
+        when(outboxRepository.findPendingMessages(50)).thenReturn(List.of(completedEventRow(id, "{\"a\":1}")));
+
+        relay().publishPendingMessages();
+
+        ArgumentCaptor<OutboundEvent> captor = ArgumentCaptor.forClass(OutboundEvent.class);
+        verify(eventPublisher).publish(captor.capture());
+        OutboundEvent sent = captor.getValue();
+        assertThat(sent.destination()).isNull();
+        assertThat(sent.subject()).isEqualTo("mantenimiento.finalizado");
+        assertThat(sent.payloadJson()).isEqualTo("{\"a\":1}");
+        assertThat(sent.groupId()).isEqualTo("vehicle-1");
+        assertThat(sent.deduplicationId()).isEqualTo(id.toString());
+        assertThat(sent.attributes()).containsEntry("event_type", "maintenance_completed_event");
+        verify(outboxRepository).markAsSent(id);
+        verify(outboxRepository, never()).markAsFailed(any(), any());
+    }
+
+    @Test
+    @DisplayName("Un fallo marca el mensaje para reintento y sigue con el resto del lote")
+    void shouldMarkFailedAndContinue() {
+        UUID failing = UUID.randomUUID();
+        UUID ok = UUID.randomUUID();
+        when(outboxRepository.findPendingMessages(50))
+                .thenReturn(List.of(completedEventRow(failing, "{}"), completedEventRow(ok, "{}")));
+        doThrow(new IllegalStateException("SNS caído"))
+                .when(eventPublisher).publish(argThat((OutboundEvent e) -> e.deduplicationId().equals(failing.toString())));
+
+        relay().publishPendingMessages();
+
+        verify(outboxRepository).markAsFailed(failing, "SNS caído");
+        verify(outboxRepository, never()).markAsSent(failing);
+        verify(outboxRepository).markAsSent(ok);
+    }
+
+    @Test
+    @DisplayName("Sin mensajes pendientes no publica nada")
+    void shouldDoNothingWhenThereIsNothingPending() {
+        when(outboxRepository.findPendingMessages(50)).thenReturn(List.of());
+
+        relay().publishPendingMessages();
+
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    @DisplayName("Las filas antiguas usan el topic por defecto y su propio id para FIFO")
+    void shouldMapLegacyRowsWithFallbacks() {
+        UUID id = UUID.randomUUID();
+        UUID aggregateId = UUID.randomUUID();
+        OutboxMessage legacy = OutboxMessage.builder()
+                .id(id)
+                .aggregateId(aggregateId)
+                .eventType("com.fleetops.mantenimiento.preventivo.requerido")
+                .destination("mantenimiento.preventivo.requerido")
+                .payload("{}")
+                .build();
+
+        OutboundEvent event = OutboxRelayService.toOutboundEvent(legacy);
+
+        assertThat(event.destination()).isNull();
+        assertThat(event.subject()).isEqualTo("mantenimiento.preventivo.requerido");
+        assertThat(event.groupId()).isEqualTo(aggregateId.toString());
+        assertThat(event.deduplicationId()).isEqualTo(id.toString());
+    }
+
+    @Test
+    @DisplayName("Un destino que es un ARN de SNS se respeta")
+    void shouldKeepExplicitTopicArn() {
+        UUID id = UUID.randomUUID();
+        OutboxMessage row = OutboxMessage.builder()
+                .id(id)
+                .destination("arn:aws:sns:us-east-2:000000000000:other.fifo")
+                .routingKey("subject")
+                .payload("{}")
+                .build();
+
+        OutboundEvent event = OutboxRelayService.toOutboundEvent(row);
+
+        assertThat(event.destination()).isEqualTo("arn:aws:sns:us-east-2:000000000000:other.fifo");
+        assertThat(event.groupId()).isEqualTo(id.toString());
+        assertThat(event.attributes()).isEmpty();
+        verify(outboxRepository, never()).markAsSent(eq(id));
+    }
+}

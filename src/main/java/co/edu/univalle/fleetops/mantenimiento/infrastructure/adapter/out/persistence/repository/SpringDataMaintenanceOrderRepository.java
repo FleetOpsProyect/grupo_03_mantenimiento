@@ -1,9 +1,11 @@
 package co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.out.persistence.repository;
 
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.out.persistence.entity.MaintenanceOrderJpaEntity;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -19,6 +21,11 @@ public interface SpringDataMaintenanceOrderRepository
     @EntityGraph(attributePaths = {"logs"})
     @Override
     Optional<MaintenanceOrderJpaEntity> findById(UUID id);
+
+    // No entity graph here: PostgreSQL rejects FOR UPDATE on the nullable side of an outer join.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM MaintenanceOrderJpaEntity o WHERE o.id = :id")
+    Optional<MaintenanceOrderJpaEntity> findByIdForUpdate(@Param("id") UUID id);
 
     Optional<MaintenanceOrderJpaEntity> findFirstByVehicleIdAndStatusIn(
             UUID vehicleId,

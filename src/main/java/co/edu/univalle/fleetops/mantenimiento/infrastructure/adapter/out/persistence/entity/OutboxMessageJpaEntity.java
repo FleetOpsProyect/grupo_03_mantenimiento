@@ -50,6 +50,12 @@ public class OutboxMessageJpaEntity {
     @Column(name = "payload", nullable = false, columnDefinition = "jsonb")
     private String payload;
 
+    @Column(name = "message_group_id", length = 128)
+    private String messageGroupId;
+
+    @Column(name = "deduplication_id", length = 128)
+    private String deduplicationId;
+
     @Column(name = "status", nullable = false)
     private String status;
 
