@@ -73,17 +73,16 @@ class OrderStatusControllerTest {
         verify(updateOrderStatusUseCase).updateStatus(ORDER_ID, expected);
     }
 
-    @Test
-    @DisplayName("El alias en español PUT /mantenimientos/{id}/estado también funciona")
-    void shouldAcceptSpanishAlias() throws Exception {
-        when(updateOrderStatusUseCase.updateStatus(ORDER_ID, MaintenanceStatus.IN_PROGRESS))
-                .thenReturn(order(MaintenanceStatus.IN_PROGRESS));
-
-        mockMvc.perform(put("/mantenimientos/{id}/estado", ORDER_ID)
+    @ParameterizedTest
+    @CsvSource({"/mantenimientos/{id}/estado", "/mantenimientos/{id}/tecnico"})
+    @DisplayName("Solo se exponen las rutas en inglés: las rutas en español responden 404")
+    void shouldNotExposeSpanishRoutes(String route) throws Exception {
+        mockMvc.perform(put(route, ORDER_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(statusBody("EN_PROCESO")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.estado", is("EN_PROCESO")));
+                .andExpect(status().isNotFound());
+
+        verifyNoInteractions(updateOrderStatusUseCase);
     }
 
     @ParameterizedTest

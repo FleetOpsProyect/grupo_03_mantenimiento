@@ -208,7 +208,7 @@ Una vez iniciado el microservicio, verifica los endpoints principales:
 | Iniciar | `PUT /maintenance/{id}/status` | `{"estado": "EN_PROCESO"}` | 200, 400, 404, 409 (transición inválida) |
 | Completar | `PUT /maintenance/{id}/status` | `{"estado": "COMPLETADO"}` | 200, 400, 404, 409, 422 (sin técnico asignado) |
 
-Los alias en español `/mantenimientos/{id}/estado` y `/mantenimientos/{id}/tecnico` también funcionan, y `estado` acepta `IN_PROGRESS` / `COMPLETED`.
+Las rutas son solo en inglés (decisión #1 de `solution/decisiones_y_observaciones.md`); `estado` acepta también `IN_PROGRESS` / `COMPLETED`.
 
 Al completar, la orden y el evento `maintenance_completed_event` se guardan en la **misma transacción** (tabla `outbox_message`). El relay del outbox (`scheduler.outbox-relay.fixed-delay-ms`, 5 s por defecto) lo publica en el topic SNS FIFO con `MessageGroupId = vehicle_id`, `MessageDeduplicationId = event_id` y el atributo `event_type`; MS Vehículos lo consume para reactivar el vehículo. Si SNS falla, el mensaje se reintenta con backoff y queda `FAILED` tras 3 intentos. Con SNS deshabilitado (`AWS_SNS_ENABLED=false`) el relay no corre y los eventos quedan pendientes.
 

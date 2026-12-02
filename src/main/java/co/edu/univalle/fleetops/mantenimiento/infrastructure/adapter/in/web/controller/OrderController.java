@@ -42,7 +42,7 @@ public class OrderController {
         this.updateOrderStatusUseCase = updateOrderStatusUseCase;
     }
 
-    @PutMapping({"/maintenance/{id}/status", "/mantenimientos/{id}/estado"})
+    @PutMapping("/maintenance/{id}/status")
     @Operation(summary = "Iniciar o completar una orden de mantenimiento (HU-08)",
             description = "Transiciones permitidas: PROGRAMADO_PENDIENTE -> EN_PROCESO -> COMPLETADO. "
                     + "Completar exige un técnico asignado y publica maintenance_completed_event "
@@ -63,7 +63,7 @@ public class OrderController {
                 .build());
     }
 
-    @PutMapping({"/maintenance/{id}/technician", "/mantenimientos/{id}/tecnico"})
+    @PutMapping("/maintenance/{id}/technician")
     @Operation(summary = "Asignar el técnico responsable de una orden")
     public ResponseEntity<OrderUpdateResponse> assignTechnician(
             @PathVariable("id") UUID id,
@@ -96,7 +96,7 @@ public class OrderController {
         };
     }
 
-    @PostMapping({"/mantenimientos", "/maintenance"})
+    @PostMapping("/maintenance")
     @Operation(summary = "Registrar orden manual extraordinaria (HU-03)")
     public ResponseEntity<CreateManualOrderResponse> createManualOrder(
             @Valid @RequestBody CreateManualOrderRequest request) {
