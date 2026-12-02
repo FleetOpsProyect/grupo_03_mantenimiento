@@ -61,7 +61,7 @@ permitidos sin aprobación previa.
 
 | Campo | Valor |
 |-------|-------|
-| Fecha de ejecución | `<AAAA-MM-DD>` |
+| Fecha de ejecución | 2026-12-02 |
 | Responsable | `<nombre>` |
-| Modelo LLM usado por Strix | `<proveedor/modelo>` |
-| ¿Capa gratuita del LLM? | `<sí/no>` (si es sí, el proveedor puede usar el código enviado) |
+| Modelo LLM usado por Strix | `gemini/gemini-3.5-flash-lite` (Google AI Studio) |
+| ¿Capa gratuita del LLM? | Sí (el proveedor puede usar el código enviado) |

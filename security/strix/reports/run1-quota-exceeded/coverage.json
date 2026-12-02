@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-02 22:44:55 UTC",
+  "run_id": "grupo-03-mantenimiento_f532",
+  "run_name": "grupo-03-mantenimiento_f532",
+  "scope": {
+    "targets": [
+      {
+        "type": "local_code",
+        "details": {
+          "target_path": "/mnt/c/Users/Nicco/OneDrive/Desktop/desarrollo_III/grupo_03_mantenimiento",
+          "workspace_subdir": "grupo_03_mantenimiento"
+        },
+        "original": "/mnt/c/Users/Nicco/OneDrive/Desktop/desarrollo_III/grupo_03_mantenimiento"
+      },
+      {
+        "type": "web_application",
+        "details": {
+          "target_url": "http://host.docker.internal:8083"
+        },
+        "original": "http://host.docker.internal:8083"
+      }
+    ],
+    "scan_mode": "quick",
+    "scope_mode": "auto",
+    "diff_scope": {
+      "active": false,
+      "mode": "auto"
+    },
+    "instruction": "# Instrucciones para Strix - MS Mantenimiento\n\nEres un auditor de seguridad autorizado por el equipo dueño de este servicio. Respeta estas reglas\nen todo momento.\n\n## Objetivos permitidos\n\n- El código fuente de este repositorio (directorio montado).\n- La API en ejecución local: `http://host.docker.internal:8083` (equivale a `http://localhost:8083`\n  en la máquina del equipo).\n\nEndpoints de la API:\n\n- `POST /maintenance`\n- `PUT /maintenance/{id}/status`\n- `PUT /maintenance/{id}/technician`\n- `POST /maintenance/rules`\n- `GET /v3/api-docs`\n\n## Prohibido\n\n- Enviar tráfico a cualquier otro host, IP, dominio o servicio, incluidas instancias de AWS,\n  bases de datos administradas (Supabase), SNS, SQS y servicios de otros equipos.\n- Denegación de servicio, inundación de peticiones, fuerza bruta o fuzzing masivo. Máximo\n  60 peticiones por minuto y sin peticiones concurrentes en ráfaga.\n- Enumeración de subdominios, DNS o buckets.\n- Leer, mostrar o copiar secretos de archivos `.env` o similares.\n- Modificar archivos del repositorio. Si necesitas una prueba de concepto, escríbela solo en el reporte.\n\n## Datos\n\nUsa solo datos ficticios (UUIDs aleatorios y textos de prueba).\n\n## Prioridades\n\n1. Control de acceso: autenticación y autorización de los endpoints.\n2. Validación de entradas: inyección, tipos inválidos, tamaños extremos (sin inundar).\n3. Exposición de información: errores, stack traces, documentación y configuración.\n4. Configuración insegura en el código, el Dockerfile y los archivos docker-compose.\n\nReporta cada hallazgo con evidencia reproducible (petición y respuesta) y su severidad."
+  },
+  "summary": {
+    "surfaces_reviewed": 0,
+    "outcomes": {},
+    "findings_filed": 0,
+    "gaps": 4
+  },
+  "machine_observed": {
+    "agents": [
+      {
+        "agent_id": "ec61ef87",
+        "agent_name": "API Security Tester",
+        "status": "failed",
+        "skills": [
+          "custom/api_spec_testing",
+          "vulnerabilities/idor",
+          "vulnerabilities/sql_injection"
+        ],
+        "task": "Test the running API at http://host.docker.internal:8083. Endpoints to test: POST /maintenance, PUT /maintenance/{id}/status, PUT /maintenance/{id}/technician, POST /maintenance/rules, GET /v3/api-docs. Check authentication, authorization (IDOR / BOLA), input validation, and information disclosure. Respect rate limits (max 60 req/min, no concurrent burst requests). Use only test data. Call get_threat_model first. File any validated findings using create_vulnerability_report.",
+        "is_root": false
+      },
+      {
+        "agent_id": "060a536e",
+        "agent_name": "Code Security Reviewer",
+        "status": "failed",
+        "skills": [
+          "source_aware_sast",
+          "frameworks/springboot"
+        ],
+        "task": "Perform comprehensive static code analysis and security review on /workspace/grupo_03_mantenimiento. Check controllers, services, security config, authentication, authorization, input validation, database queries, and configuration files (Dockerfile, docker-compose, application properties/yml, .env handling) for vulnerabilities (IDOR, SQLi, Auth bypass, Information Disclosure, insecure config). Call get_threat_model first to align with the shared threat model. File any validated findings using create_vulnerability_report.",
+        "is_root": false
+      },
+      {
+        "agent_id": "fab61b40",
+        "agent_name": "Root Agent",
+        "status": "failed",
+        "skills": [],
+        "task": "\n\nLocal Codebases: - /mnt/c/Users/Nicco/OneDrive/Desktop/desarrollo_III/grupo_03_mantenimiento (available at: /workspace/grupo_03_mantenimiento; this is the user's real directory, mounted live and writable — .git/.agents/.codex are read-only) \n\nURLs: - http://host.docker.internal:8083\n\nSpecial instructions: # Instrucciones para Strix - MS Mantenimiento\n\nEres un auditor de seguridad autorizado por el equipo dueño de este servicio. Respeta estas reglas\nen todo momento.\n\n## Objetivos permitidos\n\n- El código fuente de este repositorio (directorio montado).\n- La API en ejecución local: `http://host.docker.internal:8083` (equivale a `http://localhost:8083`\n  en la máquina del equipo).\n\nEndpoints de la API:\n\n- `POST /maintenance`\n- `PUT /maintenance/{id}/status`\n- `PUT /maintenance/{id}/technician`\n- `POST /maintenance/rules`\n- `GET /v3/api-docs`\n\n## Prohibido\n\n- Enviar tráfico a cualquier otro host, IP, dominio o servicio, incluidas instancias de AWS,\n  bases de datos administradas (Supabase), SNS, SQS y servicios de otros equipos.\n- Denegación de servicio, inundación de peticiones, fuerza bruta o fuzzing masivo. Máximo\n  60 peticiones por minuto y sin peticiones concurrentes en ráfaga.\n- Enumeración de subdominios, DNS o buckets.\n- Leer, mostrar o copiar secretos de archivos `.env` o similares.\n- Modificar archivos del repositorio. Si necesitas una prueba de concepto, escríbela solo en el reporte.\n\n## Datos\n\nUsa solo datos ficticios (UUIDs aleatorios y textos de prueba).\n\n## Prioridades\n\n1. Control de acceso: autenticación y autorización de los endpoints.\n2. Validación de entradas: inyección, tipos inválidos, tamaños extremos (sin inundar).\n3. Exposición de información: errores, stack traces, documentación y configuración.\n4. Configuración insegura en el código, el Dockerfile y los archivos docker-compose.\n\nReporta cada hallazgo con evidencia reproducible (petición y respuesta) y su severidad.",
+        "is_root": true
+      }
+    ],
+    "skills_exercised": [
+      "api_spec_testing",
+      "idor",
+      "source_aware_sast",
+      "springboot",
+      "sql_injection"
+    ],
+    "findings_filed": 0,
+    "source": "runtime"
+  },
+  "completeness": {
+    "complete": false,
+    "scan_status": "failed",
+    "exit_reason": "error",
+    "caveats": [
+      "The scan ended with status 'failed' rather than completing, so coverage reflects only the work finished before it stopped.",
+      "The run terminated via 'error' rather than the root agent finishing, so remaining scope was not reached."
+    ]
+  },
+  "entries": [],
+  "gaps": [
+    {
+      "kind": "unrecorded_risk_class",
+      "risk_area": "idor",
+      "detail": "Agent(s) API Security Tester were assigned the 'idor' skill, but no coverage entry records this class being assessed. Treat it as unexamined, not as clean."
+    },
+    {
+      "kind": "unrecorded_risk_class",
+      "risk_area": "sql injection",
+      "detail": "Agent(s) API Security Tester were assigned the 'sql_injection' skill, but no coverage entry records this class being assessed. Treat it as unexamined, not as clean."
+    },
+    {
+      "kind": "agent_recorded_no_coverage",
+      "agent_name": "API Security Tester",
+      "detail": "API Security Tester ran (status: failed) without recording any coverage. Whatever it examined is absent from this record."
+    },
+    {
+      "kind": "agent_recorded_no_coverage",
+      "agent_name": "Code Security Reviewer",
+      "detail": "Code Security Reviewer ran (status: failed) without recording any coverage. Whatever it examined is absent from this record."
+    }
+  ]
+}

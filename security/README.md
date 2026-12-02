@@ -53,13 +53,19 @@ docker run --rm -v "${PWD}/security/zap:/zap/wrk/:rw" -t ghcr.io/zaproxy/zaproxy
 
 ## 3. Strix
 
-Solo contra el entorno local y el código fuente (ver `scope.md`, sección 3).
+Solo contra el entorno local y el código fuente (ver `scope.md`, sección 3). Se ejecuta en Ubuntu
+(WSL) con la integración de Docker Desktop activada para la distribución.
 
-```powershell
-$env:STRIX_LLM = "<proveedor/modelo>"
-$env:LLM_API_KEY = "<api-key>"   # solo en la sesión de la terminal, nunca en archivos
+```bash
+curl -sSL https://strix.ai/install | bash   # instalación, una sola vez
+source ~/.bashrc
 
-strix -n -t ./ -t http://host.docker.internal:8083 --scan-mode quick --max-budget 2 `
+export STRIX_LLM="gemini/gemini-3.5-flash-lite"
+read -s LLM_API_KEY                          # la clave se pega sin mostrarse ni quedar en el historial
+export LLM_API_KEY
+export GEMINI_API_KEY="$LLM_API_KEY"
+
+strix -n -t ./ -t http://host.docker.internal:8083 --scan-mode quick --max-budget 2 \
   --instruction-file security/strix/instructions.md
 ```
 
@@ -72,19 +78,45 @@ strix -n -t ./ -t http://host.docker.internal:8083 --scan-mode quick --max-budge
 
 | ID | Hallazgo | Microservicio | Detectado por (ZAP / Strix / ambos) | Severidad | ¿Reproducido? (evidencia) | Corrección aplicada (commit) | Estado (corregido / pendiente / falso positivo) | Resultado de la segunda ejecución |
 |----|----------|---------------|-------------------------------------|-----------|---------------------------|------------------------------|-------------------------------------------------|-----------------------------------|
-| 1 | | Mantenimiento | | | | | | |
-| 2 | | Mantenimiento | | | | | | |
+| 1 | nginx 1.30.6 con vulnerabilidades conocidas (3 altas, 4 medias, 2 bajas según la base de ZAP) | Mantenimiento (proxy nginx de la EC2) | ZAP | Alta | Sí: `curl -D - https://fleetops-mantenimiento.duckdns.org:6767/v3/api-docs` devuelve `Server: nginx/1.30.6` | | Pendiente | |
+| 2 | El header `Server` revela la versión de nginx | Mantenimiento (proxy nginx de la EC2) | ZAP | Baja | Sí: mismo `curl` que el ID 1 | | Pendiente | |
+| 3 | Falta `Strict-Transport-Security` (HSTS) | Mantenimiento (proxy nginx de la EC2) | ZAP | Baja | Sí: el header no aparece en la respuesta HTTPS | | Pendiente | |
+| 4 | Falta `X-Content-Type-Options: nosniff` | Mantenimiento | ZAP | Baja | Sí: el header no aparece en la respuesta | | Pendiente | |
+| 5 | Falta `Cross-Origin-Resource-Policy` | Mantenimiento | ZAP | Baja | Sí: el header no aparece en la respuesta | | Pendiente | |
+| 6 | `/v3/api-docs` sin `Cache-Control` explícito | Mantenimiento | ZAP | Informativa | Sí | | Pendiente | |
+| 7 | Content-Type inesperado (`text/html`) en `/swagger-ui/index.html` y en la página 404 de la raíz | Mantenimiento | ZAP | Baja | Sí | No aplica | Falso positivo: Swagger UI es HTML por diseño | |
+| 8 | Respuestas 4xx en los endpoints | Mantenimiento | ZAP | Informativa | Sí: ZAP envía el texto `id` como UUID y el servicio responde 400 | No aplica | Falso positivo: es la validación esperada | |
+| 9 | User Agent Fuzzer | Mantenimiento | ZAP | Informativa | Sí | No aplica | Falso positivo: el servicio responde igual a todos los User-Agent | |
 
 ## 5. Ejecuciones
 
 | Ejecución | Fecha | Herramienta | Objetivo | Modo | Reporte |
 |-----------|-------|-------------|----------|------|---------|
 | 1 | | ZAP | EC2 | Seguro (`-S`) | `zap/reports/run1-ec2-safe.html` |
-| 1 | | Strix | Local + código | quick | `strix/reports/` |
+| 1 | 2026-12-02 | Strix | Local + código | quick | `strix/reports/run1-quota-exceeded/` (abortada, ver 5.1) |
 | 2 | | ZAP | EC2 | Seguro (`-S`) | |
 | 2 | | Strix | Local + código | quick | |
 
 Si la cuota del LLM se agota, se documenta aquí el modelo, el error y el alcance que se alcanzó a analizar.
+
+### 5.1 Strix, ejecución 1: cuota del LLM agotada
+
+| Campo | Valor |
+|-------|-------|
+| Fecha y duración | 2026-12-02, de 17:36 a 17:44 (unos 8 minutos) |
+| Modelo | `gemini/gemini-3.5-flash-lite` (Google AI Studio, capa gratuita) |
+| Comando | `strix -n -t ./ -t http://host.docker.internal:8083 --scan-mode quick --max-budget 2 --instruction-file security/strix/instructions.md` |
+| Error | `429 RESOURCE_EXHAUSTED`: "Generate content input tokens per minute limit exceeded on Free Tier" (`GenerateContentInputTokensPerModelPerMinute-FreeTier`, límite de 250.000 tokens de entrada por minuto) |
+| Consumo | 5,9 M tokens de entrada (5,3 M en caché), 7,4 K tokens de salida. Costo estimado por Strix: USD 0,3561 (no facturado, capa gratuita) |
+| Resultado | Tres agentes fallaron por el límite de cuota y Strix abortó el escaneo con 0 vulnerabilidades reportadas |
+| Alcance analizado | Parcial: el reconocimiento inicial del código y de la API local, sin hallazgos confirmados |
+
+Causa: cada agente envía al modelo el contexto completo (código, instrucciones e historial) en cada
+turno, y Strix ejecuta varios agentes en paralelo. El consumo, de unos 700.000 tokens por minuto, supera
+casi tres veces el límite de la capa gratuita.
+
+Siguiente paso: repetir la ejecución con un proyecto con facturación activa (límites mayores) o con otro
+proveedor, manteniendo `--max-budget 2` como tope de gasto.
 
 ## 6. Conclusión
 

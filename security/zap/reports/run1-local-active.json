@@ -1,0 +1,1833 @@
+{
+	"@programName": "ZAP",
+	"@version": "2.17.1",
+	"@generated": "Wed, 2 Dec 2026 21:40:17",
+	"created": "2026-12-02T21:40:17.712813100Z",
+	"insights":[
+		{
+			"level": "Medium",
+			"reason": "Exceeded High",
+			"site": "http://host.docker.internal:8083",
+			"key": "insight.code.4xx",
+			"description": "Percentage of responses with status code 4xx",
+			"statistic": "99"
+		},
+		{
+			"level": "Low",
+			"reason": "Warning",
+			"site": "",
+			"key": "insight.log.warn",
+			"description": "ZAP warnings logged - see the zap.log file for details",
+			"statistic": "9"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "",
+			"key": "insight.network.failure",
+			"description": "Percentage of network failures",
+			"statistic": "1"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8083",
+			"key": "insight.endpoint.ctype.application/json",
+			"description": "Percentage of endpoints with content type application/json",
+			"statistic": "99"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8083",
+			"key": "insight.endpoint.method.GET",
+			"description": "Percentage of endpoints with method GET",
+			"statistic": "75"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8083",
+			"key": "insight.endpoint.method.POST",
+			"description": "Percentage of endpoints with method POST",
+			"statistic": "17"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8083",
+			"key": "insight.endpoint.method.PUT",
+			"description": "Percentage of endpoints with method PUT",
+			"statistic": "7"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8083",
+			"key": "insight.endpoint.total",
+			"description": "Count of total endpoints",
+			"statistic": "146"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8083",
+			"key": "insight.response.slow",
+			"description": "Percentage of slow responses",
+			"statistic": "1"
+		}
+	],
+	"site":[ 
+		{
+			"@name": "http://host.docker.internal:8083",
+			"@host": "host.docker.internal",
+			"@port": "8083",
+			"@ssl": "false",
+			"alerts": [ 
+				{
+					"pluginid": "90004",
+					"alertRef": "90004-1",
+					"alert": "Cross-Origin-Resource-Policy Header Missing or Invalid",
+					"name": "Cross-Origin-Resource-Policy Header Missing or Invalid",
+					"riskcode": "1",
+					"confidence": "2",
+					"riskdesc": "Low (Medium)",
+					"desc": "<p>Cross-Origin-Resource-Policy header is an opt-in header designed to counter side-channels attacks like Spectre. Resource should be specifically set as shareable amongst different origins.</p>",
+					"instances":[ 
+						{
+							"id": "4",
+							"uri": "http://host.docker.internal:8083/v3/api-docs",
+							"nodeName": "http:\/\/host.docker.internal:8083\/v3\/api-docs",
+							"method": "GET",
+							"param": "Cross-Origin-Resource-Policy",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						}
+					],
+					"count": "1",
+					"systemic": false,
+					"solution": "<p>Ensure that the application/web server sets the Cross-Origin-Resource-Policy header appropriately, and that it sets the Cross-Origin-Resource-Policy header to 'same-origin' for all web pages.</p><p>'same-site' is considered as less secured and should be avoided.</p><p>If resources must be shared, set the header to 'cross-origin'.</p><p>If possible, ensure that the end user uses a standards-compliant and modern web browser that supports the Cross-Origin-Resource-Policy header (https://caniuse.com/mdn-http_headers_cross-origin-resource-policy).</p>",
+					"otherinfo": "",
+					"reference": "<p>https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Embedder-Policy</p>",
+					"cweid": "693",
+					"wascid": "14",
+					"sourceid": "1"
+				},
+				{
+					"pluginid": "100001",
+					"alertRef": "100001",
+					"alert": "Unexpected Content-Type was returned",
+					"name": "Unexpected Content-Type was returned",
+					"riskcode": "1",
+					"confidence": "3",
+					"riskdesc": "Low (High)",
+					"desc": "<p>A Content-Type of text/html was returned by the server.</p><p>This is not one of the types expected to be returned by an API.</p><p>Raised by the 'Alert on Unexpected Content Types' script</p>",
+					"instances":[ 
+						{
+							"id": "1588",
+							"uri": "http://host.docker.internal:8083?aaa=bbb",
+							"nodeName": "http:\/\/host.docker.internal:8083 (aaa)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "1586",
+							"uri": "http://host.docker.internal:8083?class.module.classLoader.DefaultAssertionStatus=nonsense",
+							"nodeName": "http:\/\/host.docker.internal:8083 (class.module.classLoader.DefaultAssertio...)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "3120",
+							"uri": "http://host.docker.internal:8083/swagger-ui/index.html",
+							"nodeName": "http:\/\/host.docker.internal:8083\/swagger-ui\/index.html ()({estado})",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						}
+					],
+					"count": "3",
+					"systemic": false,
+					"solution": "",
+					"otherinfo": "",
+					"reference": "",
+					"cweid": "-1",
+					"wascid": "-1",
+					"sourceid": "1598"
+				},
+				{
+					"pluginid": "100000",
+					"alertRef": "100000-1",
+					"alert": "A Client Error response code was returned by the server",
+					"name": "A Client Error response code was returned by the server",
+					"riskcode": "0",
+					"confidence": "3",
+					"riskdesc": "Informational (High)",
+					"desc": "<p>A response code of 404 was returned by the server.</p><p>This may indicate that the application is failing to handle unexpected input correctly.</p><p>Raised by the 'Alert on HTTP Response Code Error' script</p>",
+					"instances":[ 
+						{
+							"id": "11",
+							"uri": "http://host.docker.internal:8083",
+							"nodeName": "http:\/\/host.docker.internal:8083",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1587",
+							"uri": "http://host.docker.internal:8083?aaa=bbb",
+							"nodeName": "http:\/\/host.docker.internal:8083 (aaa)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "1583",
+							"uri": "http://host.docker.internal:8083?class.module.classLoader.DefaultAssertionStatus=nonsense",
+							"nodeName": "http:\/\/host.docker.internal:8083 (class.module.classLoader.DefaultAssertio...)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "1422",
+							"uri": "http://host.docker.internal:8083/",
+							"nodeName": "http:\/\/host.docker.internal:8083\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1424",
+							"uri": "http://host.docker.internal:8083/?name=abc",
+							"nodeName": "http:\/\/host.docker.internal:8083\/ (name)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2818",
+							"uri": "http://host.docker.internal:8083/.DS_Store",
+							"nodeName": "http:\/\/host.docker.internal:8083\/.DS_Store",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2847",
+							"uri": "http://host.docker.internal:8083/._darcs",
+							"nodeName": "http:\/\/host.docker.internal:8083\/._darcs",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2846",
+							"uri": "http://host.docker.internal:8083/.bzr",
+							"nodeName": "http:\/\/host.docker.internal:8083\/.bzr",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2785",
+							"uri": "http://host.docker.internal:8083/.env",
+							"nodeName": "http:\/\/host.docker.internal:8083\/.env",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2803",
+							"uri": "http://host.docker.internal:8083/.git/config",
+							"nodeName": "http:\/\/host.docker.internal:8083\/.git\/config",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2845",
+							"uri": "http://host.docker.internal:8083/.hg",
+							"nodeName": "http:\/\/host.docker.internal:8083\/.hg",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2778",
+							"uri": "http://host.docker.internal:8083/.htaccess",
+							"nodeName": "http:\/\/host.docker.internal:8083\/.htaccess",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2800",
+							"uri": "http://host.docker.internal:8083/.idea/WebServers.xml",
+							"nodeName": "http:\/\/host.docker.internal:8083\/.idea\/WebServers.xml",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2819",
+							"uri": "http://host.docker.internal:8083/.php_cs.cache",
+							"nodeName": "http:\/\/host.docker.internal:8083\/.php_cs.cache",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2830",
+							"uri": "http://host.docker.internal:8083/.ssh/id_dsa",
+							"nodeName": "http:\/\/host.docker.internal:8083\/.ssh\/id_dsa",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2829",
+							"uri": "http://host.docker.internal:8083/.ssh/id_rsa",
+							"nodeName": "http:\/\/host.docker.internal:8083\/.ssh\/id_rsa",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2804",
+							"uri": "http://host.docker.internal:8083/.svn/entries",
+							"nodeName": "http:\/\/host.docker.internal:8083\/.svn\/entries",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2805",
+							"uri": "http://host.docker.internal:8083/.svn/wc.db",
+							"nodeName": "http:\/\/host.docker.internal:8083\/.svn\/wc.db",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2795",
+							"uri": "http://host.docker.internal:8083/.zap2883292898935687722",
+							"nodeName": "http:\/\/host.docker.internal:8083\/.zap2883292898935687722",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "7",
+							"uri": "http://host.docker.internal:8083/2613369628358032648",
+							"nodeName": "http:\/\/host.docker.internal:8083\/2613369628358032648",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2848",
+							"uri": "http://host.docker.internal:8083/BitKeeper",
+							"nodeName": "http:\/\/host.docker.internal:8083\/BitKeeper",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2833",
+							"uri": "http://host.docker.internal:8083/CHANGELOG.txt",
+							"nodeName": "http:\/\/host.docker.internal:8083\/CHANGELOG.txt",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2806",
+							"uri": "http://host.docker.internal:8083/CVS/root",
+							"nodeName": "http:\/\/host.docker.internal:8083\/CVS\/root",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2820",
+							"uri": "http://host.docker.internal:8083/DEADJOE",
+							"nodeName": "http:\/\/host.docker.internal:8083\/DEADJOE",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2815",
+							"uri": "http://host.docker.internal:8083/FileZilla.xml",
+							"nodeName": "http:\/\/host.docker.internal:8083\/FileZilla.xml",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "405",
+							"uri": "http://host.docker.internal:8083/WEB-INF/applicationContext.xml",
+							"nodeName": "http:\/\/host.docker.internal:8083\/WEB-INF\/applicationContext.xml",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "409",
+							"uri": "http://host.docker.internal:8083/WEB-INF/classes/06/849.class",
+							"nodeName": "http:\/\/host.docker.internal:8083\/WEB-INF\/classes\/06\/849.class",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "415",
+							"uri": "http://host.docker.internal:8083/WEB-INF/classes/06/886.class",
+							"nodeName": "http:\/\/host.docker.internal:8083\/WEB-INF\/classes\/06\/886.class",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "416",
+							"uri": "http://host.docker.internal:8083/WEB-INF/classes/applicationContext/xml.class",
+							"nodeName": "http:\/\/host.docker.internal:8083\/WEB-INF\/classes\/applicationContext\/xml.class",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "412",
+							"uri": "http://host.docker.internal:8083/WEB-INF/classes/web/xml.class",
+							"nodeName": "http:\/\/host.docker.internal:8083\/WEB-INF\/classes\/web\/xml.class",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "400",
+							"uri": "http://host.docker.internal:8083/WEB-INF/web.xml",
+							"nodeName": "http:\/\/host.docker.internal:8083\/WEB-INF\/web.xml",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2812",
+							"uri": "http://host.docker.internal:8083/WS_FTP.INI",
+							"nodeName": "http:\/\/host.docker.internal:8083\/WS_FTP.INI",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2810",
+							"uri": "http://host.docker.internal:8083/WS_FTP.ini",
+							"nodeName": "http:\/\/host.docker.internal:8083\/WS_FTP.ini",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2817",
+							"uri": "http://host.docker.internal:8083/WinSCP.ini",
+							"nodeName": "http:\/\/host.docker.internal:8083\/WinSCP.ini",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2844",
+							"uri": "http://host.docker.internal:8083/_framework/blazor.boot.json",
+							"nodeName": "http:\/\/host.docker.internal:8083\/_framework\/blazor.boot.json",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2843",
+							"uri": "http://host.docker.internal:8083/_wpeprivate/config.json",
+							"nodeName": "http:\/\/host.docker.internal:8083\/_wpeprivate\/config.json",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2831",
+							"uri": "http://host.docker.internal:8083/adminer.php",
+							"nodeName": "http:\/\/host.docker.internal:8083\/adminer.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3116",
+							"uri": "http://host.docker.internal:8083/api-docs",
+							"nodeName": "http:\/\/host.docker.internal:8083\/api-docs ()({estado})",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2822",
+							"uri": "http://host.docker.internal:8083/app/etc/local.xml",
+							"nodeName": "http:\/\/host.docker.internal:8083\/app\/etc\/local.xml",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2835",
+							"uri": "http://host.docker.internal:8083/composer.json",
+							"nodeName": "http:\/\/host.docker.internal:8083\/composer.json",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2836",
+							"uri": "http://host.docker.internal:8083/composer.lock",
+							"nodeName": "http:\/\/host.docker.internal:8083\/composer.lock",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2802",
+							"uri": "http://host.docker.internal:8083/config/database.yml",
+							"nodeName": "http:\/\/host.docker.internal:8083\/config\/database.yml",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2801",
+							"uri": "http://host.docker.internal:8083/config/databases.yml",
+							"nodeName": "http:\/\/host.docker.internal:8083\/config\/databases.yml",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2808",
+							"uri": "http://host.docker.internal:8083/core",
+							"nodeName": "http:\/\/host.docker.internal:8083\/core",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3117",
+							"uri": "http://host.docker.internal:8083/docs/",
+							"nodeName": "http:\/\/host.docker.internal:8083\/docs\/ ()({estado})",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2769",
+							"uri": "http://host.docker.internal:8083/elmah.axd",
+							"nodeName": "http:\/\/host.docker.internal:8083\/elmah.axd",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1423",
+							"uri": "http://host.docker.internal:8083/favicon.ico",
+							"nodeName": "http:\/\/host.docker.internal:8083\/favicon.ico",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2813",
+							"uri": "http://host.docker.internal:8083/filezilla.xml",
+							"nodeName": "http:\/\/host.docker.internal:8083\/filezilla.xml",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2841",
+							"uri": "http://host.docker.internal:8083/i.php",
+							"nodeName": "http:\/\/host.docker.internal:8083\/i.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2828",
+							"uri": "http://host.docker.internal:8083/id_dsa",
+							"nodeName": "http:\/\/host.docker.internal:8083\/id_dsa",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2827",
+							"uri": "http://host.docker.internal:8083/id_rsa",
+							"nodeName": "http:\/\/host.docker.internal:8083\/id_rsa",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2840",
+							"uri": "http://host.docker.internal:8083/info.php",
+							"nodeName": "http:\/\/host.docker.internal:8083\/info.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2826",
+							"uri": "http://host.docker.internal:8083/key.pem",
+							"nodeName": "http:\/\/host.docker.internal:8083\/key.pem",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2798",
+							"uri": "http://host.docker.internal:8083/lfm.php",
+							"nodeName": "http:\/\/host.docker.internal:8083\/lfm.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "12",
+							"uri": "http://host.docker.internal:8083/maintenance",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "1584",
+							"uri": "http://host.docker.internal:8083/maintenance?class.module.classLoader.DefaultAssertionStatus=nonsense",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance (class.module.classLoader.DefaultAssertio...)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "1444",
+							"uri": "http://host.docker.internal:8083/maintenance?name=abc",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance (name)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "2586",
+							"uri": "http://host.docker.internal:8083/maintenance/",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2784",
+							"uri": "http://host.docker.internal:8083/maintenance/.env",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/.env",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2775",
+							"uri": "http://host.docker.internal:8083/maintenance/.htaccess",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/.htaccess",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "8",
+							"uri": "http://host.docker.internal:8083/maintenance/3994291804495350006",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/3994291804495350006",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "21",
+							"uri": "http://host.docker.internal:8083/maintenance/id",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1589",
+							"uri": "http://host.docker.internal:8083/maintenance/id?class.module.classLoader.DefaultAssertionStatus=nonsense",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id (class.module.classLoader.DefaultAssertio...)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1446",
+							"uri": "http://host.docker.internal:8083/maintenance/id?name=abc",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id (name)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2589",
+							"uri": "http://host.docker.internal:8083/maintenance/id/",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2783",
+							"uri": "http://host.docker.internal:8083/maintenance/id/.env",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/.env",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2777",
+							"uri": "http://host.docker.internal:8083/maintenance/id/.htaccess",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/.htaccess",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "9",
+							"uri": "http://host.docker.internal:8083/maintenance/id/834105359934512772",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/834105359934512772",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2791",
+							"uri": "http://host.docker.internal:8083/maintenance/id/actuator/health",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/actuator\/health",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1428",
+							"uri": "http://host.docker.internal:8083/maintenance/id/status",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/status",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "1430",
+							"uri": "http://host.docker.internal:8083/maintenance/id/status?name=abc",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/status (name)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "1435",
+							"uri": "http://host.docker.internal:8083/maintenance/id/technician",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/technician",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "1437",
+							"uri": "http://host.docker.internal:8083/maintenance/id/technician?name=abc",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/technician (name)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "2770",
+							"uri": "http://host.docker.internal:8083/maintenance/id/trace.axd",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/trace.axd",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1425",
+							"uri": "http://host.docker.internal:8083/maintenance/rules",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/rules",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "1427",
+							"uri": "http://host.docker.internal:8083/maintenance/rules?name=abc",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/rules (name)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "2767",
+							"uri": "http://host.docker.internal:8083/maintenance/trace.axd",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/trace.axd",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2825",
+							"uri": "http://host.docker.internal:8083/myserver.key",
+							"nodeName": "http:\/\/host.docker.internal:8083\/myserver.key",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3115",
+							"uri": "http://host.docker.internal:8083/openapi.json",
+							"nodeName": "http:\/\/host.docker.internal:8083\/openapi.json ()({estado})",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3121",
+							"uri": "http://host.docker.internal:8083/openapi.yaml",
+							"nodeName": "http:\/\/host.docker.internal:8083\/openapi.yaml ()({estado})",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2839",
+							"uri": "http://host.docker.internal:8083/phpinfo.php",
+							"nodeName": "http:\/\/host.docker.internal:8083\/phpinfo.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2824",
+							"uri": "http://host.docker.internal:8083/privatekey.key",
+							"nodeName": "http:\/\/host.docker.internal:8083\/privatekey.key",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2838",
+							"uri": "http://host.docker.internal:8083/server-info",
+							"nodeName": "http:\/\/host.docker.internal:8083\/server-info",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2807",
+							"uri": "http://host.docker.internal:8083/server-status",
+							"nodeName": "http:\/\/host.docker.internal:8083\/server-status",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2823",
+							"uri": "http://host.docker.internal:8083/server.key",
+							"nodeName": "http:\/\/host.docker.internal:8083\/server.key",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2809",
+							"uri": "http://host.docker.internal:8083/sftp-config.json",
+							"nodeName": "http:\/\/host.docker.internal:8083\/sftp-config.json",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2814",
+							"uri": "http://host.docker.internal:8083/sitemanager.xml",
+							"nodeName": "http:\/\/host.docker.internal:8083\/sitemanager.xml",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2834",
+							"uri": "http://host.docker.internal:8083/sites/default/files/.ht.sqlite",
+							"nodeName": "http:\/\/host.docker.internal:8083\/sites\/default\/files\/.ht.sqlite",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2821",
+							"uri": "http://host.docker.internal:8083/sites/default/private/files/backup_migrate/scheduled/test.txt",
+							"nodeName": "http:\/\/host.docker.internal:8083\/sites\/default\/private\/files\/backup_migrate\/scheduled\/test.txt",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3118",
+							"uri": "http://host.docker.internal:8083/swagger",
+							"nodeName": "http:\/\/host.docker.internal:8083\/swagger ()({estado})",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3110",
+							"uri": "http://host.docker.internal:8083/swagger-ui/",
+							"nodeName": "http:\/\/host.docker.internal:8083\/swagger-ui\/ ()({estado})",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3114",
+							"uri": "http://host.docker.internal:8083/swagger.json",
+							"nodeName": "http:\/\/host.docker.internal:8083\/swagger.json ()({estado})",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3122",
+							"uri": "http://host.docker.internal:8083/swagger.yaml",
+							"nodeName": "http:\/\/host.docker.internal:8083\/swagger.yaml ()({estado})",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3123",
+							"uri": "http://host.docker.internal:8083/swagger/ui/index.html",
+							"nodeName": "http:\/\/host.docker.internal:8083\/swagger\/ui\/index.html ()({estado})",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2842",
+							"uri": "http://host.docker.internal:8083/test.php",
+							"nodeName": "http:\/\/host.docker.internal:8083\/test.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2768",
+							"uri": "http://host.docker.internal:8083/trace.axd",
+							"nodeName": "http:\/\/host.docker.internal:8083\/trace.axd",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3119",
+							"uri": "http://host.docker.internal:8083/v2/api-docs",
+							"nodeName": "http:\/\/host.docker.internal:8083\/v2\/api-docs ()({estado})",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "26",
+							"uri": "http://host.docker.internal:8083/v3",
+							"nodeName": "http:\/\/host.docker.internal:8083\/v3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1594",
+							"uri": "http://host.docker.internal:8083/v3?class.module.classLoader.DefaultAssertionStatus=nonsense",
+							"nodeName": "http:\/\/host.docker.internal:8083\/v3 (class.module.classLoader.DefaultAssertio...)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1433",
+							"uri": "http://host.docker.internal:8083/v3?name=abc",
+							"nodeName": "http:\/\/host.docker.internal:8083\/v3 (name)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2590",
+							"uri": "http://host.docker.internal:8083/v3/",
+							"nodeName": "http:\/\/host.docker.internal:8083\/v3\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2790",
+							"uri": "http://host.docker.internal:8083/v3/.env",
+							"nodeName": "http:\/\/host.docker.internal:8083\/v3\/.env",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2782",
+							"uri": "http://host.docker.internal:8083/v3/.htaccess",
+							"nodeName": "http:\/\/host.docker.internal:8083\/v3\/.htaccess",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "10",
+							"uri": "http://host.docker.internal:8083/v3/5359373755933346617",
+							"nodeName": "http:\/\/host.docker.internal:8083\/v3\/5359373755933346617",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2591",
+							"uri": "http://host.docker.internal:8083/v3/api-docs/",
+							"nodeName": "http:\/\/host.docker.internal:8083\/v3\/api-docs\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2774",
+							"uri": "http://host.docker.internal:8083/v3/trace.axd",
+							"nodeName": "http:\/\/host.docker.internal:8083\/v3\/trace.axd",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2832",
+							"uri": "http://host.docker.internal:8083/vb_test.php",
+							"nodeName": "http:\/\/host.docker.internal:8083\/vb_test.php",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2837",
+							"uri": "http://host.docker.internal:8083/vim_settings.xml",
+							"nodeName": "http:\/\/host.docker.internal:8083\/vim_settings.xml",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2816",
+							"uri": "http://host.docker.internal:8083/winscp.ini",
+							"nodeName": "http:\/\/host.docker.internal:8083\/winscp.ini",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2811",
+							"uri": "http://host.docker.internal:8083/ws_ftp.ini",
+							"nodeName": "http:\/\/host.docker.internal:8083\/ws_ftp.ini",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2792",
+							"uri": "http://host.docker.internal:8083/zap5947777853230489244",
+							"nodeName": "http:\/\/host.docker.internal:8083\/zap5947777853230489244",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1592",
+							"uri": "http://host.docker.internal:8083",
+							"nodeName": "http:\/\/host.docker.internal:8083 ()(class.module.classLoader.DefaultAssertio...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "434",
+							"uri": "http://host.docker.internal:8083/?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:8083\/ (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo lher5jrn7wqf...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "438",
+							"uri": "http://host.docker.internal:8083/?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:8083\/ (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo lher5jrn7wqfq0es0fy4',$...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1591",
+							"uri": "http://host.docker.internal:8083/maintenance",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance ()(class.module.classLoader.DefaultAssertio...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "415",
+							"otherinfo": ""
+						},
+						{
+							"id": "5",
+							"uri": "http://host.docker.internal:8083/maintenance",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance ()({vehiculo_id,tipo_mantenimiento,descripcion,taller_asignado,tecnico_id})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "432",
+							"uri": "http://host.docker.internal:8083/maintenance?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo lher5jrn7wqf...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "415",
+							"otherinfo": ""
+						},
+						{
+							"id": "435",
+							"uri": "http://host.docker.internal:8083/maintenance?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo lher5jrn7wqfq0es0fy4',$...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "415",
+							"otherinfo": ""
+						},
+						{
+							"id": "2581",
+							"uri": "http://host.docker.internal:8083/maintenance/",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/ ()({vehiculo_id,tipo_mantenimiento,descripcion,taller_asignado,tecnico_id})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1593",
+							"uri": "http://host.docker.internal:8083/maintenance/id",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id ()(class.module.classLoader.DefaultAssertio...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "441",
+							"uri": "http://host.docker.internal:8083/maintenance/id?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo lher5jrn7wqf...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "446",
+							"uri": "http://host.docker.internal:8083/maintenance/id?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo lher5jrn7wqfq0es0fy4',$...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1597",
+							"uri": "http://host.docker.internal:8083/maintenance/id/status",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/status ()(------d55400a7-0252-417f-8321-cfde25dbaadc\r\nContent-Disposition: form-data; name=\"1\"\r\n\r\n{}\r\n------d55400a7-0252-417f-8321-cfde25dbaadc\r\nContent-Disposition: form-data; name=\"0\"\r\n\r\n[\"$1:a:a\"]\r\n------d55400a7-0252-417f-8321-cfde25dbaadc--\r\n)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "427",
+							"uri": "http://host.docker.internal:8083/maintenance/id/status?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/status (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo lher5jrn7wqf...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "431",
+							"uri": "http://host.docker.internal:8083/maintenance/id/status?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/status (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo lher5jrn7wqfq0es0fy4',$...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "428",
+							"uri": "http://host.docker.internal:8083/maintenance/id/technician?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/technician (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo lher5jrn7wqf...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "436",
+							"uri": "http://host.docker.internal:8083/maintenance/id/technician?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/technician (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo lher5jrn7wqfq0es0fy4',$...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "6",
+							"uri": "http://host.docker.internal:8083/maintenance/rules",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/rules ()({scope_type,vehicle_category,vehicle_id,mileage_interval_km,time_interval_days,routine_description,is_active})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "430",
+							"uri": "http://host.docker.internal:8083/maintenance/rules?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/rules (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo lher5jrn7wqf...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "415",
+							"otherinfo": ""
+						},
+						{
+							"id": "437",
+							"uri": "http://host.docker.internal:8083/maintenance/rules?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/rules (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo lher5jrn7wqfq0es0fy4',$...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "415",
+							"otherinfo": ""
+						},
+						{
+							"id": "2583",
+							"uri": "http://host.docker.internal:8083/maintenance/rules/",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/rules\/ ()({scope_type,vehicle_category,vehicle_id,mileage_interval_km,time_interval_days,routine_description,is_active})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1596",
+							"uri": "http://host.docker.internal:8083/v3",
+							"nodeName": "http:\/\/host.docker.internal:8083\/v3 ()(class.module.classLoader.DefaultAssertio...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "444",
+							"uri": "http://host.docker.internal:8083/v3?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:8083\/v3 (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo lher5jrn7wqf...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "448",
+							"uri": "http://host.docker.internal:8083/v3?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:8083\/v3 (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo lher5jrn7wqfq0es0fy4',$...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1595",
+							"uri": "http://host.docker.internal:8083/v3/api-docs",
+							"nodeName": "http:\/\/host.docker.internal:8083\/v3\/api-docs ()(class.module.classLoader.DefaultAssertio...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "445",
+							"uri": "http://host.docker.internal:8083/v3/api-docs?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:8083\/v3\/api-docs (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo lher5jrn7wqf...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "447",
+							"uri": "http://host.docker.internal:8083/v3/api-docs?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:8083\/v3\/api-docs (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo lher5jrn7wqfq0es0fy4',$...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "2018",
+							"uri": "http://host.docker.internal:8083/computeMetadata/v1/",
+							"nodeName": "http:\/\/host.docker.internal:8083\/computeMetadata\/v1\/ ()({estado})",
+							"method": "PUT",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2011",
+							"uri": "http://host.docker.internal:8083/latest/meta-data/",
+							"nodeName": "http:\/\/host.docker.internal:8083\/latest\/meta-data\/ ()({estado})",
+							"method": "PUT",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2",
+							"uri": "http://host.docker.internal:8083/maintenance/id/status",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/status ()({estado})",
+							"method": "PUT",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "2579",
+							"uri": "http://host.docker.internal:8083/maintenance/id/status/",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/status\/ ()({estado})",
+							"method": "PUT",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1",
+							"uri": "http://host.docker.internal:8083/maintenance/id/technician",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/technician ()({tecnico_id})",
+							"method": "PUT",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "2582",
+							"uri": "http://host.docker.internal:8083/maintenance/id/technician/",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/technician\/ ()({tecnico_id})",
+							"method": "PUT",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2066",
+							"uri": "http://host.docker.internal:8083/metadata/instance",
+							"nodeName": "http:\/\/host.docker.internal:8083\/metadata\/instance ()({estado})",
+							"method": "PUT",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2075",
+							"uri": "http://host.docker.internal:8083/metadata/v1",
+							"nodeName": "http:\/\/host.docker.internal:8083\/metadata\/v1 ()({estado})",
+							"method": "PUT",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2031",
+							"uri": "http://host.docker.internal:8083/opc/v1/instance/",
+							"nodeName": "http:\/\/host.docker.internal:8083\/opc\/v1\/instance\/ ()({estado})",
+							"method": "PUT",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2043",
+							"uri": "http://host.docker.internal:8083/opc/v2/instance/",
+							"nodeName": "http:\/\/host.docker.internal:8083\/opc\/v2\/instance\/ ()({estado})",
+							"method": "PUT",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2079",
+							"uri": "http://host.docker.internal:8083/openstack/latest/meta_data.json",
+							"nodeName": "http:\/\/host.docker.internal:8083\/openstack\/latest\/meta_data.json ()({estado})",
+							"method": "PUT",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						}
+					],
+					"count": "148",
+					"systemic": false,
+					"solution": "",
+					"otherinfo": "",
+					"reference": "",
+					"cweid": "388",
+					"wascid": "20",
+					"sourceid": "18"
+				},
+				{
+					"pluginid": "10049",
+					"alertRef": "10049-1",
+					"alert": "Non-Storable Content",
+					"name": "Non-Storable Content",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The response contents are not storable by caching components such as proxy servers. If the response does not contain sensitive, personal or user-specific information, it may benefit from being stored and cached, to improve performance.</p>",
+					"instances":[ 
+						{
+							"id": "148",
+							"uri": "http://host.docker.internal:8083/maintenance",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance ()({vehiculo_id,tipo_mantenimiento,descripcion,taller_asignado,tecnico_id})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "147",
+							"uri": "http://host.docker.internal:8083/maintenance/rules",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/rules ()({scope_type,vehicle_category,vehicle_id,mileage_interval_km,time_interval_days,routine_description,is_active})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "145",
+							"uri": "http://host.docker.internal:8083/maintenance/id/status",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/status ()({estado})",
+							"method": "PUT",
+							"param": "",
+							"attack": "",
+							"evidence": "PUT ",
+							"otherinfo": ""
+						},
+						{
+							"id": "150",
+							"uri": "http://host.docker.internal:8083/maintenance/id/technician",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/technician ()({tecnico_id})",
+							"method": "PUT",
+							"param": "",
+							"attack": "",
+							"evidence": "PUT ",
+							"otherinfo": ""
+						}
+					],
+					"count": "4",
+					"systemic": false,
+					"solution": "<p>The content may be marked as storable by ensuring that the following conditions are satisfied:</p><p>The request method must be understood by the cache and defined as being cacheable (\"GET\", \"HEAD\", and \"POST\" are currently defined as cacheable)</p><p>The response status code must be understood by the cache (one of the 1XX, 2XX, 3XX, 4XX, or 5XX response classes are generally understood)</p><p>The \"no-store\" cache directive must not appear in the request or response header fields</p><p>For caching by \"shared\" caches such as \"proxy\" caches, the \"private\" response directive must not appear in the response</p><p>For caching by \"shared\" caches such as \"proxy\" caches, the \"Authorization\" header field must not appear in the request, unless the response explicitly allows it (using one of the \"must-revalidate\", \"public\", or \"s-maxage\" Cache-Control response directives)</p><p>In addition to the conditions above, at least one of the following conditions must also be satisfied by the response:</p><p>It must contain an \"Expires\" header field</p><p>It must contain a \"max-age\" response directive</p><p>For \"shared\" caches such as \"proxy\" caches, it must contain a \"s-maxage\" response directive</p><p>It must contain a \"Cache Control Extension\" that allows it to be cached</p><p>It must have a status code that is defined as cacheable by default (200, 203, 204, 206, 300, 301, 404, 405, 410, 414, 501).</p>",
+					"otherinfo": "",
+					"reference": "<p>https://datatracker.ietf.org/doc/html/rfc7234</p><p>https://datatracker.ietf.org/doc/html/rfc7231</p><p>https://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html</p>",
+					"cweid": "524",
+					"wascid": "13",
+					"sourceid": "8"
+				},
+				{
+					"pluginid": "10049",
+					"alertRef": "10049-3",
+					"alert": "Storable and Cacheable Content",
+					"name": "Storable and Cacheable Content",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The response contents are storable by caching components such as proxy servers, and may be retrieved directly from the cache, rather than from the origin server by the caching servers, in response to similar requests from other users. If the response data is sensitive, personal or user-specific, this may result in sensitive information being leaked. In some cases, this may even result in a user gaining complete control of the session of another user, depending on the configuration of the caching components in use in their environment. This is primarily an issue where \"shared\" caching servers such as \"proxy\" caches are configured on the local network. This configuration is typically found in corporate or educational environments, for instance.</p>",
+					"instances":[ 
+						{
+							"id": "3",
+							"uri": "http://host.docker.internal:8083/v3/api-docs",
+							"nodeName": "http:\/\/host.docker.internal:8083\/v3\/api-docs",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "In the absence of an explicitly specified caching lifetime directive in the response, a liberal lifetime heuristic of 1 year was assumed. This is permitted by rfc7234."
+						}
+					],
+					"count": "1",
+					"systemic": false,
+					"solution": "<p>Validate that the response does not contain sensitive, personal or user-specific information. If it does, consider the use of the following HTTP response headers, to limit, or prevent the content being stored and retrieved from the cache by another user:</p><p>Cache-Control: no-cache, no-store, must-revalidate, private</p><p>Pragma: no-cache</p><p>Expires: 0</p><p>This configuration directs both HTTP 1.0 and HTTP 1.1 compliant caching servers to not store the response, and to not retrieve the response (without validation) from the cache, in response to a similar request.</p>",
+					"otherinfo": "<p>In the absence of an explicitly specified caching lifetime directive in the response, a liberal lifetime heuristic of 1 year was assumed. This is permitted by rfc7234.</p>",
+					"reference": "<p>https://datatracker.ietf.org/doc/html/rfc7234</p><p>https://datatracker.ietf.org/doc/html/rfc7231</p><p>https://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html</p>",
+					"cweid": "524",
+					"wascid": "13",
+					"sourceid": "1"
+				},
+				{
+					"pluginid": "10104",
+					"alertRef": "10104",
+					"alert": "User Agent Fuzzer",
+					"name": "User Agent Fuzzer",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>Check for differences in response based on fuzzed User Agent (eg. mobile sites, access as a Search Engine Crawler). Compares the response statuscode and the hashcode of the response body with the original response.</p>",
+					"instances":[ 
+						{
+							"id": "2911",
+							"uri": "http://host.docker.internal:8083",
+							"nodeName": "http:\/\/host.docker.internal:8083",
+							"method": "GET",
+							"param": "Header User-Agent",
+							"attack": "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "2907",
+							"uri": "http://host.docker.internal:8083/maintenance",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance ()({vehiculo_id,tipo_mantenimiento,descripcion,taller_asignado,tecnico_id})",
+							"method": "POST",
+							"param": "Header User-Agent",
+							"attack": "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "2909",
+							"uri": "http://host.docker.internal:8083/maintenance/rules",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/rules ()({scope_type,vehicle_category,vehicle_id,mileage_interval_km,time_interval_days,routine_description,is_active})",
+							"method": "POST",
+							"param": "Header User-Agent",
+							"attack": "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "2904",
+							"uri": "http://host.docker.internal:8083/maintenance/id/status",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/status ()({estado})",
+							"method": "PUT",
+							"param": "Header User-Agent",
+							"attack": "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "2903",
+							"uri": "http://host.docker.internal:8083/maintenance/id/technician",
+							"nodeName": "http:\/\/host.docker.internal:8083\/maintenance\/id\/technician ()({tecnico_id})",
+							"method": "PUT",
+							"param": "Header User-Agent",
+							"attack": "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)",
+							"evidence": "",
+							"otherinfo": ""
+						}
+					],
+					"count": "5",
+					"systemic": true,
+					"solution": "",
+					"otherinfo": "",
+					"reference": "<p>https://owasp.org/www-project-web-security-testing-guide/</p>",
+					"cweid": "0",
+					"wascid": "0",
+					"sourceid": "2951"
+				}
+			]
+		}
+	],
+	"sequences":[
+	]
+
+}
