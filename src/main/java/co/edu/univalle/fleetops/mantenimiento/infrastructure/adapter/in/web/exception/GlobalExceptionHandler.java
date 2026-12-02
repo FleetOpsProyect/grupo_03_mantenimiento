@@ -6,6 +6,7 @@ import co.edu.univalle.fleetops.mantenimiento.domain.exception.EntityNotFoundExc
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.InvalidStateTransitionException;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.ResourceConflictException;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.ServiceUnavailableException;
+import co.edu.univalle.fleetops.mantenimiento.domain.exception.VehicleSyncException;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.ApiError;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,6 +22,7 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.List;
 
@@ -61,6 +63,14 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, ApiError.of("MALFORMED_REQUEST", INVALID_REQUEST_MESSAGE, req.getRequestURI()));
     }
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest req) {
+        // P. ej. un {id} de la ruta que no es UUID: se rechaza sin consultar la base de datos
+        List<ApiError.FieldError> errors = List.of(new ApiError.FieldError(ex.getName(), "FORMATO_INVALIDO"));
+        return build(HttpStatus.BAD_REQUEST,
+                ApiError.withErrors("VALIDATION_ERROR", INVALID_REQUEST_MESSAGE, req.getRequestURI(), errors));
+    }
+
     // ---------- Excepciones de dominio ----------
 
     @ExceptionHandler(EntityNotFoundException.class)
@@ -82,6 +92,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleDependencyDown(ServiceUnavailableException ex, HttpServletRequest req) {
         LOG.error("Dependencia no disponible en {}: {}", req.getRequestURI(), ex.getMessage());
         return domainError(HttpStatus.SERVICE_UNAVAILABLE, ex, req);
+    }
+
+    @ExceptionHandler(VehicleSyncException.class)
+    public ResponseEntity<ApiError> handleVehicleSyncError(VehicleSyncException ex, HttpServletRequest req) {
+        LOG.error("Fallo de sincronización con MS Vehículos en {}: {}", req.getRequestURI(), ex.getMessage());
+        return domainError(HttpStatus.BAD_GATEWAY, ex, req);
     }
 
     // ---------- Base de datos ----------

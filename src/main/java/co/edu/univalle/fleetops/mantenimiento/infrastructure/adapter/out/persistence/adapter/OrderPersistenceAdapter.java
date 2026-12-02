@@ -15,6 +15,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -57,6 +58,13 @@ public class OrderPersistenceAdapter implements OrderRepositoryPort {
     @Transactional(readOnly = true)
     public Optional<MaintenanceOrder> findById(UUID id) {
         return repository.findById(id).map(mapper::toDomain);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<MaintenanceOrder> findByIdForUpdate(UUID id) {
+        // MANDATORY: the row lock only makes sense inside the caller's transaction
+        return repository.findByIdForUpdate(id).map(mapper::toDomain);
     }
 
     @Override
