@@ -9,9 +9,11 @@ import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceOrig
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceStatus;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceType;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.GetOrderDetailUseCase;
+import co.edu.univalle.fleetops.mantenimiento.domain.port.in.QueryOrdersUseCase;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.RegisterManualOrderUseCase;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.UpdateOrderStatusUseCase;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.mapper.OrderDetailWebMapper;
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.mapper.OrderQueryWebMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -38,7 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(OrderController.class)
-@Import(OrderDetailWebMapper.class)
+@Import({OrderDetailWebMapper.class, OrderQueryWebMapper.class})
 class OrderDetailControllerTest {
 
     @Autowired
@@ -52,6 +54,9 @@ class OrderDetailControllerTest {
 
     @MockitoBean
     private GetOrderDetailUseCase getOrderDetailUseCase;
+
+    @MockitoBean
+    private QueryOrdersUseCase queryOrdersUseCase;
 
     @Test
     @DisplayName("HU-06 CA-1/CA-2: GET /maintenance/{id} retorna 200 OK con detalle completo en snake_case")

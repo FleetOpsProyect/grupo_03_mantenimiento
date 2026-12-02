@@ -7,9 +7,11 @@ import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceOrig
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceStatus;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceType;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.GetOrderDetailUseCase;
+import co.edu.univalle.fleetops.mantenimiento.domain.port.in.QueryOrdersUseCase;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.RegisterManualOrderUseCase;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.UpdateOrderStatusUseCase;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.mapper.OrderDetailWebMapper;
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.mapper.OrderQueryWebMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(OrderController.class)
-@Import(OrderDetailWebMapper.class)
+@Import({OrderDetailWebMapper.class, OrderQueryWebMapper.class})
 class OrderControllerTest {
 
     @Autowired
@@ -45,6 +47,9 @@ class OrderControllerTest {
 
     @MockitoBean
     private GetOrderDetailUseCase getOrderDetailUseCase;
+
+    @MockitoBean
+    private QueryOrdersUseCase queryOrdersUseCase;
 
     @Test
     @DisplayName("Debe responder 201 Created al registrar exitosamente una orden manual válida en POST /maintenance")
