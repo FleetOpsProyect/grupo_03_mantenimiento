@@ -6,12 +6,10 @@ import co.edu.univalle.fleetops.mantenimiento.domain.model.MaintenanceOrder;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.OrderDetailResponse;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.OrderDetailResponse.AttachmentItem;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.OrderDetailResponse.LogItem;
-import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.exception.InvalidRequestException;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 /**
  * Traduce el parámetro UUID v4 y el agregado {@link MaintenanceOrder} al contrato HTTP de HU-06.
@@ -19,17 +17,8 @@ import java.util.regex.Pattern;
 @Component
 public class OrderDetailWebMapper {
 
-    private static final Pattern UUID_V4_PATTERN = Pattern.compile(
-            "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
-    );
-    private static final String INVALID_REQUEST_MESSAGE =
-            "Estructura de solicitud inválida o campos requeridos ausentes";
-
     public UUID parseUuidV4(String rawId) {
-        if (rawId == null || !UUID_V4_PATTERN.matcher(rawId).matches()) {
-            throw new InvalidRequestException("id", "FORMATO_INVALIDO", INVALID_REQUEST_MESSAGE);
-        }
-        return UUID.fromString(rawId);
+        return UuidValidator.parseUuidV4(rawId, "id");
     }
 
     public OrderDetailResponse toDetailResponse(MaintenanceOrder order) {
