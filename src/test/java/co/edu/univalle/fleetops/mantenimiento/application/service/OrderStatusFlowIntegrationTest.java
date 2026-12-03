@@ -23,6 +23,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
+import java.time.Month;
 import java.util.Map;
 import java.util.UUID;
 
@@ -34,11 +35,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+
 /**
  * HU-08 end to end against PostgreSQL: the order and its outbox event are stored together or not at all.
  */
 @AutoConfigureMockMvc
 class OrderStatusFlowIntegrationTest extends AbstractIntegrationTest {
+
+    private static final LocalDateTime FIXED_TIME = LocalDateTime.of(2026, Month.NOVEMBER, 18, 10, 0);
 
     @Autowired
     private MockMvc mockMvc;
@@ -69,7 +73,7 @@ class OrderStatusFlowIntegrationTest extends AbstractIntegrationTest {
                 .status(status)
                 .origin(MaintenanceOrigin.MANUAL)
                 .description("Cambio de aceite y filtros")
-                .createdAt(LocalDateTime.now())
+                .createdAt(FIXED_TIME)
                 .build());
         return order.getId();
     }
@@ -78,7 +82,7 @@ class OrderStatusFlowIntegrationTest extends AbstractIntegrationTest {
         UUID id = UUID.randomUUID();
         technicianRepository.save(Technician.builder()
                 .id(id).name("Ana Técnica").email(id + "@fleetops.test").isActive(true)
-                .createdAt(LocalDateTime.now()).updatedAt(LocalDateTime.now()).build());
+                .createdAt(FIXED_TIME).updatedAt(FIXED_TIME).build());
         return id;
     }
 
@@ -114,19 +118,21 @@ class OrderStatusFlowIntegrationTest extends AbstractIntegrationTest {
         putStatus(orderId, "COMPLETADO", 200);
 
         Map<String, Object> order = orderRow(orderId);
-        assertThat(order.get("status")).isEqualTo("COMPLETED");
-        assertThat(order.get("completed_by_type")).isEqualTo("TECHNICIAN");
-        assertThat(order.get("completed_by_id")).isEqualTo(technicianId.toString());
+        assertThat(order)
+                .containsEntry("status", "COMPLETED")
+                .containsEntry("completed_by_type", "TECHNICIAN")
+                .containsEntry("completed_by_id", technicianId.toString());
         assertThat(order.get("completed_at")).isNotNull();
 
         Map<String, Object> outbox = jdbc.queryForMap("SELECT id, status, message_type, routing_key, "
                 + "message_group_id, deduplication_id, payload::text AS payload, maintenance_order_id FROM outbox_message");
-        assertThat(outbox.get("status")).isEqualTo("PENDING");
-        assertThat(outbox.get("message_type")).isEqualTo("maintenance_completed_event");
-        assertThat(outbox.get("routing_key")).isEqualTo("mantenimiento.finalizado");
-        assertThat(outbox.get("maintenance_order_id")).isEqualTo(orderId);
-        assertThat(outbox.get("message_group_id")).isEqualTo(vehicleId.toString());
-        assertThat(outbox.get("deduplication_id")).isEqualTo(outbox.get("id").toString());
+        assertThat(outbox)
+                .containsEntry("status", "PENDING")
+                .containsEntry("message_type", "maintenance_completed_event")
+                .containsEntry("routing_key", "mantenimiento.finalizado")
+                .containsEntry("maintenance_order_id", orderId)
+                .containsEntry("message_group_id", vehicleId.toString())
+                .containsEntry("deduplication_id", outbox.get("id").toString());
 
         JsonNode event = objectMapper.readTree((String) outbox.get("payload"));
         assertThat(event.get("event_id").asText()).isEqualTo(outbox.get("id").toString());
@@ -143,7 +149,7 @@ class OrderStatusFlowIntegrationTest extends AbstractIntegrationTest {
 
         putStatus(orderId, "COMPLETADO", 422);
 
-        assertThat(orderRow(orderId).get("status")).isEqualTo("IN_PROGRESS");
+        assertThat(orderRow(orderId)).containsEntry("status", "IN_PROGRESS");
         assertThat(outboxCount()).isZero();
     }
 
@@ -154,7 +160,7 @@ class OrderStatusFlowIntegrationTest extends AbstractIntegrationTest {
 
         putStatus(orderId, "COMPLETADO", 409);
 
-        assertThat(orderRow(orderId).get("status")).isEqualTo("SCHEDULED_PENDING");
+        assertThat(orderRow(orderId)).containsEntry("status", "SCHEDULED_PENDING");
         assertThat(outboxCount()).isZero();
     }
 
@@ -176,7 +182,7 @@ class OrderStatusFlowIntegrationTest extends AbstractIntegrationTest {
         putStatus(orderId, "COMPLETADO", 500);
 
         Map<String, Object> order = orderRow(orderId);
-        assertThat(order.get("status")).isEqualTo("IN_PROGRESS");
+        assertThat(order).containsEntry("status", "IN_PROGRESS");
         assertThat(order.get("completed_at")).isNull();
         assertThat(outboxCount()).isZero();
     }
