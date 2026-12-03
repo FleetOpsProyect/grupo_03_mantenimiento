@@ -81,12 +81,12 @@ strix -n -t ./ -t http://host.docker.internal:8083 --scan-mode quick --max-budge
 | 1 | nginx 1.30.6 con vulnerabilidades conocidas (3 altas, 4 medias, 2 bajas según la base de ZAP) | Mantenimiento (proxy nginx de la EC2) | ZAP | Alta | Sí: `curl -D - https://fleetops-mantenimiento.duckdns.org:6767/v3/api-docs` devuelve `Server: nginx/1.30.6` | Actualizar el paquete nginx en la EC2 (sin cambio de código) | Pendiente: se aplica en la EC2 | |
 | 2 | El header `Server` revela la versión de nginx | Mantenimiento (proxy nginx de la EC2) | ZAP | Baja | Sí: mismo `curl` que el ID 1 | `2a8bb94`: `server_tokens off` en `deploy/nginx/security.conf` | Corregido en el repositorio; pendiente de aplicar en la EC2 | |
 | 3 | Falta `Strict-Transport-Security` (HSTS) | Mantenimiento (proxy nginx de la EC2) | ZAP | Baja | Sí: el header no aparece en la respuesta HTTPS | `2a8bb94`: `Strict-Transport-Security` en `deploy/nginx/security.conf` | Corregido en el repositorio; pendiente de aplicar en la EC2 | |
-| 4 | Falta `X-Content-Type-Options: nosniff` | Mantenimiento | ZAP | Baja | Sí: el header no aparece en la respuesta | `2a8bb94`: `SecurityHeadersFilter` | Corregido | |
-| 5 | Falta `Cross-Origin-Resource-Policy` | Mantenimiento | ZAP | Baja | Sí: el header no aparece en la respuesta | `2a8bb94`: `SecurityHeadersFilter` (`same-origin`) | Corregido | |
-| 6 | `/v3/api-docs` sin `Cache-Control` explícito | Mantenimiento | ZAP | Informativa | Sí | `2a8bb94`: `SecurityHeadersFilter` (`Cache-Control: no-store` por defecto) | Corregido | |
-| 7 | Content-Type inesperado (`text/html`) en `/swagger-ui/index.html` y en la página 404 de la raíz | Mantenimiento | ZAP | Baja | Sí | No aplica | Falso positivo: Swagger UI es HTML por diseño | |
-| 8 | Respuestas 4xx en los endpoints | Mantenimiento | ZAP | Informativa | Sí: ZAP envía el texto `id` como UUID y el servicio responde 400 | No aplica | Falso positivo: es la validación esperada | |
-| 9 | User Agent Fuzzer | Mantenimiento | ZAP | Informativa | Sí | No aplica | Falso positivo: el servicio responde igual a todos los User-Agent | |
+| 4 | Falta `X-Content-Type-Options: nosniff` | Mantenimiento | ZAP | Baja | Sí: el header no aparece en la respuesta | `2a8bb94`: `SecurityHeadersFilter` | Corregido | Pendiente: ZAP no lo reporta en local; se verifica en la ejecución 2 contra la EC2 |
+| 5 | Falta `Cross-Origin-Resource-Policy` | Mantenimiento | ZAP | Baja | Sí: el header no aparece en la respuesta | `2a8bb94`: `SecurityHeadersFilter` (`same-origin`) | Corregido | Local: ya no aparece (`run2-local-active`). EC2: pendiente |
+| 6 | `/v3/api-docs` sin `Cache-Control` explícito | Mantenimiento | ZAP | Informativa | Sí | `2a8bb94`: `SecurityHeadersFilter` (`Cache-Control: no-store` por defecto) | Corregido | Local: `/v3/api-docs` pasa a *Non-Storable Content* (`run2-local-active`). EC2: pendiente |
+| 7 | Content-Type inesperado (`text/html`) en `/swagger-ui/index.html` y en la página 404 de la raíz | Mantenimiento | ZAP | Baja | Sí | No aplica | Falso positivo: Swagger UI es HTML por diseño | Sigue apareciendo (esperado, falso positivo) |
+| 8 | Respuestas 4xx en los endpoints | Mantenimiento | ZAP | Informativa | Sí: ZAP envía el texto `id` como UUID y el servicio responde 400 | No aplica | Falso positivo: es la validación esperada | Sigue apareciendo (esperado, falso positivo) |
+| 9 | User Agent Fuzzer | Mantenimiento | ZAP | Informativa | Sí | No aplica | Falso positivo: el servicio responde igual a todos los User-Agent | Sigue apareciendo (esperado, falso positivo) |
 
 ## 5. Ejecuciones
 
@@ -95,6 +95,7 @@ strix -n -t ./ -t http://host.docker.internal:8083 --scan-mode quick --max-budge
 | 1 | | ZAP | EC2 | Seguro (`-S`) | `zap/reports/run1-ec2-safe.html` |
 | 1 | 2026-12-02 | Strix | Local + código | quick | `strix/reports/run1-quota-exceeded/` (abortada, ver 5.1) |
 | 2 | | ZAP | EC2 | Seguro (`-S`) | |
+| 2 | 2026-12-02 | ZAP | Local | Activo | `zap/reports/run2-local-active.html` |
 | 2 | | Strix | Local + código | quick | |
 
 Si la cuota del LLM se agota, se documenta aquí el modelo, el error y el alcance que se alcanzó a analizar.
