@@ -49,6 +49,22 @@ public class MantenimientoApplication {
         String value = line.substring(eqIdx + 1).trim();
         if (System.getProperty(key) == null && System.getenv(key) == null) {
             System.setProperty(key, value);
+            bridgeAwsSdkSystemProperty(key, value);
+        }
+    }
+
+    private static void bridgeAwsSdkSystemProperty(String key, String value) {
+        if (value.isEmpty()) {
+            return;
+        }
+        String sdkProperty = switch (key) {
+            case "AWS_ACCESS_KEY_ID" -> "aws.accessKeyId";
+            case "AWS_SECRET_ACCESS_KEY" -> "aws.secretAccessKey";
+            case "AWS_SESSION_TOKEN" -> "aws.sessionToken";
+            default -> null;
+        };
+        if (sdkProperty != null && System.getProperty(sdkProperty) == null) {
+            System.setProperty(sdkProperty, value);
         }
     }
 }

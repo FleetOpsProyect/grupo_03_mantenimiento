@@ -5,14 +5,19 @@ import co.edu.univalle.fleetops.mantenimiento.domain.exception.EntityNotFoundExc
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.InvalidStateTransitionException;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.MaintenanceOrder;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceStatus;
+import co.edu.univalle.fleetops.mantenimiento.domain.port.in.GetOrderDetailUseCase;
+import co.edu.univalle.fleetops.mantenimiento.domain.port.in.QueryOrdersUseCase;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.RegisterManualOrderUseCase;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.UpdateOrderStatusUseCase;
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.mapper.OrderDetailWebMapper;
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.mapper.OrderQueryWebMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -30,6 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(OrderController.class)
+@Import({OrderDetailWebMapper.class, OrderQueryWebMapper.class})
 class OrderStatusControllerTest {
 
     private static final UUID ORDER_ID = UUID.randomUUID();
@@ -42,6 +48,12 @@ class OrderStatusControllerTest {
 
     @MockitoBean
     private UpdateOrderStatusUseCase updateOrderStatusUseCase;
+
+    @MockitoBean
+    private GetOrderDetailUseCase getOrderDetailUseCase;
+
+    @MockitoBean
+    private QueryOrdersUseCase queryOrdersUseCase;
 
     private static String statusBody(String value) {
         return "{\"estado\": \"" + value + "\"}";

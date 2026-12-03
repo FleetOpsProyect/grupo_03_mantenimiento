@@ -46,6 +46,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -301,9 +302,13 @@ class PersistenceAdaptersTest {
         assertTrue(adapter.findLatestCompletedOrderByVehicleId(vehicleId).isPresent());
         assertTrue(adapter.existsByIncidentId(incidentId));
 
-        // Test queryOrders con filtros y cálculo de promedio filtrado
+        // Test queryOrders con filtros y cálculo de resumen filtrado (by_status, by_type, avg_repair_hours)
         Page<MaintenanceOrderJpaEntity> page = new PageImpl<>(List.of(entity), PageRequest.of(0, 10), 1);
         when(orderRepository.findAll(any(Specification.class), any(PageRequest.class))).thenReturn(page);
+        when(orderRepository.countByStatusFiltered(eq("IN_PROGRESS"), eq("PREVENTIVE"), eq(vehicleId), eq(technicianId)))
+                .thenReturn(List.<Object[]>of(new Object[]{"IN_PROGRESS", 1L}, new Object[]{"CANCELLED", 2L}));
+        when(orderRepository.countByTypeFiltered(eq("IN_PROGRESS"), eq("PREVENTIVE"), eq(vehicleId), eq(technicianId)))
+                .thenReturn(List.<Object[]>of(new Object[]{"PREVENTIVE", 1L}));
         when(orderRepository.calculateAverageRepairHoursFiltered(eq(vehicleId), eq(technicianId), eq("PREVENTIVE"))).thenReturn(4.55);
 
         OrderFilter filter = new OrderFilter(
@@ -321,6 +326,40 @@ class PersistenceAdaptersTest {
         assertEquals(1, result.page());
         assertEquals(1, result.totalElements());
         assertEquals(4.55, result.summary().get("avg_repair_hours"));
+
+        @SuppressWarnings("unchecked")
+        Map<String, Long> byStatus = (Map<String, Long>) result.summary().get("by_status");
+        assertEquals(0L, byStatus.get("PROGRAMADO_PENDIENTE"));
+        assertEquals(1L, byStatus.get("EN_PROCESO"));
+        assertEquals(0L, byStatus.get("COMPLETADO"));
+
+        @SuppressWarnings("unchecked")
+        Map<String, Long> byType = (Map<String, Long>) result.summary().get("by_type");
+        assertEquals(1L, byType.get("PREVENTIVO"));
+        assertEquals(0L, byType.get("CORRECTIVO"));
+
+        // Sin resultados: retorna contenido vacío y todos los totalizadores en 0
+        UUID otherTechnician = UUID.randomUUID();
+        Page<MaintenanceOrderJpaEntity> emptyPage = new PageImpl<>(List.of(), PageRequest.of(0, 20), 0);
+        when(orderRepository.findAll(any(Specification.class), any(PageRequest.class))).thenReturn(emptyPage);
+        when(orderRepository.countByStatusFiltered(eq(null), eq(null), eq(null), eq(otherTechnician))).thenReturn(List.of());
+        when(orderRepository.countByTypeFiltered(eq(null), eq(null), eq(null), eq(otherTechnician))).thenReturn(List.of());
+        when(orderRepository.calculateAverageRepairHoursFiltered(eq(null), eq(otherTechnician), eq(null))).thenReturn(null);
+
+        PagedOrdersResult emptyResult = adapter.queryOrders(new OrderFilter(null, null, null, otherTechnician, 1, 20));
+        assertTrue(emptyResult.content().isEmpty());
+        assertEquals(0L, emptyResult.totalElements());
+
+        @SuppressWarnings("unchecked")
+        Map<String, Long> emptyByStatus = (Map<String, Long>) emptyResult.summary().get("by_status");
+        assertEquals(0L, emptyByStatus.get("PROGRAMADO_PENDIENTE"));
+        assertEquals(0L, emptyByStatus.get("EN_PROCESO"));
+        assertEquals(0L, emptyByStatus.get("COMPLETADO"));
+
+        @SuppressWarnings("unchecked")
+        Map<String, Long> emptyByType = (Map<String, Long>) emptyResult.summary().get("by_type");
+        assertEquals(0L, emptyByType.get("PREVENTIVO"));
+        assertEquals(0L, emptyByType.get("CORRECTIVO"));
     }
 
     @Test
