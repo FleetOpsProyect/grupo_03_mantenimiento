@@ -12,6 +12,8 @@ public class ReportedIncidentEventParser {
 
     public record ParsedIncidentEvent(
             String eventId,
+            String eventType,
+            String correlationId,
             IncidentReportedDataDto data
     ) {
     }
@@ -36,12 +38,21 @@ public class ReportedIncidentEventParser {
                 rootNode = objectMapper.readTree(rootNode.get("Message").asText());
             }
 
-            String eventId = textOrNull(rootNode, "id");
-            if (eventId == null) {
-                eventId = snsMessageId;
-            }
+            String eventId = firstNonNull(
+                    textOrNull(rootNode, "event_id"),
+                    textOrNull(rootNode, "id"),
+                    snsMessageId
+            );
+            String eventType = firstNonNull(
+                    textOrNull(rootNode, "event_type"),
+                    textOrNull(rootNode, "type")
+            );
+            String correlationId = firstNonNull(
+                    textOrNull(rootNode, "correlation_id"),
+                    eventId
+            );
 
-            // Si viene en estructura CloudEvents v1.0 (campo "data")
+            // Si viene en estructura con campo "data" (contrato G5 o CloudEvents v1.0)
             JsonNode dataNode = rootNode.hasNonNull("data") && rootNode.get("data").isObject()
                     ? rootNode.get("data")
                     : rootNode;
@@ -51,7 +62,7 @@ public class ReportedIncidentEventParser {
                 throw new BusinessRuleException("INVALID_EVENT_PAYLOAD", "No fue posible extraer los datos del incidente");
             }
 
-            return new ParsedIncidentEvent(eventId, dto);
+            return new ParsedIncidentEvent(eventId, eventType, correlationId, dto);
         } catch (JsonProcessingException ex) {
             throw new BusinessRuleException("INVALID_EVENT_JSON",
                     "Formato JSON invalido en IncidenteReportadoEvent: " + ex.getOriginalMessage());
@@ -69,6 +80,15 @@ public class ReportedIncidentEventParser {
         JsonNode child = node.get(fieldName);
         if (child != null && !child.isNull() && child.isTextual() && !child.asText().isBlank()) {
             return child.asText();
+        }
+        return null;
+    }
+
+    private String firstNonNull(String... values) {
+        for (String value : values) {
+            if (value != null && !value.isBlank()) {
+                return value;
+            }
         }
         return null;
     }

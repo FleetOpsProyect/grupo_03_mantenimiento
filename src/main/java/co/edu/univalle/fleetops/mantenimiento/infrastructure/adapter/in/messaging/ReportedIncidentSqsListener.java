@@ -22,6 +22,8 @@ public class ReportedIncidentSqsListener {
 
     private static final Logger LOG = LoggerFactory.getLogger(ReportedIncidentSqsListener.class);
     private static final String CORRELATION_ID_KEY = "correlationId";
+    private static final String MINOR_EVENT_TYPE = "minor_incident_reported_event";
+    private static final String MINOR_SEVERITY = "minor";
 
     private final ReportedIncidentEventParser eventParser;
     private final ProcessReportedIncidentUseCase processReportedIncidentUseCase;
@@ -41,22 +43,33 @@ public class ReportedIncidentSqsListener {
             @Payload String rawPayload,
             @Header(name = SqsHeaders.MessageSystemAttributes.SQS_APPROXIMATE_RECEIVE_COUNT, required = false)
             String approximateReceiveCount,
-            @Header(name = "X-Correlation-Id", required = false) String correlationIdHeader) {
+            @Header(name = "X-Correlation-Id", required = false) String correlationIdHeader,
+            @Header(name = "event_type", required = false) String eventTypeHeader) {
         int receiveCount = parseReceiveCount(approximateReceiveCount);
         MDC.put(CORRELATION_ID_KEY, resolveInitialCorrelationId(correlationIdHeader));
 
         try {
             ParsedIncidentEvent parsedEvent = eventParser.parse(rawPayload);
-            if (correlationIdHeader == null && parsedEvent.eventId() != null) {
-                MDC.put(CORRELATION_ID_KEY, parsedEvent.eventId());
+            if ((correlationIdHeader == null || correlationIdHeader.isBlank()) && parsedEvent.correlationId() != null) {
+                MDC.put(CORRELATION_ID_KEY, parsedEvent.correlationId());
             }
 
             IncidentReportedDataDto data = parsedEvent.data();
+            String resolvedEventType = (eventTypeHeader != null && !eventTypeHeader.isBlank())
+                    ? eventTypeHeader.trim()
+                    : parsedEvent.eventType();
+
+            if (isMinorIncident(resolvedEventType, data.severity())) {
+                LOG.info("Incidente menor ignorado para incident_id: {} (event_type={}, severity={})",
+                        data.incidentId(), resolvedEventType, data.severity());
+                return;
+            }
+
             processReportedIncidentUseCase.processIncident(
                     data.incidentId(),
                     data.vehicleId(),
                     data.description(),
-                    data.incidentType()
+                    data.severity()
             );
         } catch (RuntimeException ex) {
             if (receiveCount >= maxReceiveCount) {
@@ -69,6 +82,11 @@ public class ReportedIncidentSqsListener {
         } finally {
             MDC.remove(CORRELATION_ID_KEY);
         }
+    }
+
+    private boolean isMinorIncident(String eventType, String severity) {
+        return MINOR_EVENT_TYPE.equalsIgnoreCase(eventType)
+                || MINOR_SEVERITY.equalsIgnoreCase(severity);
     }
 
     private int parseReceiveCount(String approximateReceiveCount) {
