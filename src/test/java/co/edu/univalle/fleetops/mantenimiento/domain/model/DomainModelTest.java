@@ -2,6 +2,7 @@ package co.edu.univalle.fleetops.mantenimiento.domain.model;
 
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.BusinessRuleException;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.InvalidStateTransitionException;
+import co.edu.univalle.fleetops.mantenimiento.domain.exception.ResourceConflictException;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.LogType;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceOrigin;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceStatus;
@@ -21,6 +22,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @DisplayName("Domain Models Unit Tests")
@@ -182,6 +184,40 @@ class DomainModelTest {
         validRule.setThresholdDays(150);
         assertEquals(12000, validRule.getThresholdKm());
         assertEquals(150, validRule.getThresholdDays());
+    }
+
+    @Test
+    @DisplayName("HU-09: registrar un avance exige EN_PROCESO y acumula el costo en la orden")
+    void shouldRecordLogOnlyWhenInProgressAndAccumulateCost() {
+        UUID orderId = UUID.randomUUID();
+        MaintenanceOrder order = MaintenanceOrder.builder()
+                .id(orderId)
+                .status(MaintenanceStatus.IN_PROGRESS)
+                .build();
+
+        MaintenanceLog first = MaintenanceLog.builder().costDelta(new BigDecimal("150.50")).build();
+        order.recordLog(first);
+        MaintenanceLog withoutCost = MaintenanceLog.builder().build();
+        order.recordLog(withoutCost);
+        order.recordLog(MaintenanceLog.builder().costDelta(new BigDecimal("49.50")).build());
+
+        assertEquals(0, new BigDecimal("200.00").compareTo(order.getTotalCost()));
+        assertEquals(orderId, first.getOrderId());
+        assertEquals(BigDecimal.ZERO, withoutCost.getCostDelta());
+        assertNotNull(order.getUpdatedAt());
+
+        MaintenanceLog negative = MaintenanceLog.builder().costDelta(new BigDecimal("-1")).build();
+        BusinessRuleException costEx = assertThrows(BusinessRuleException.class, () -> order.recordLog(negative));
+        assertEquals("INVALID_COST", costEx.getErrorCode());
+
+        for (MaintenanceStatus status : new MaintenanceStatus[]{
+                MaintenanceStatus.SCHEDULED_PENDING, MaintenanceStatus.COMPLETED, MaintenanceStatus.CANCELLED}) {
+            MaintenanceOrder notInProgress = MaintenanceOrder.builder().status(status).build();
+            ResourceConflictException ex = assertThrows(ResourceConflictException.class,
+                    () -> notInProgress.recordLog(MaintenanceLog.builder().build()));
+            assertEquals("ORDER_NOT_IN_PROGRESS", ex.getErrorCode());
+            assertNull(notInProgress.getTotalCost());
+        }
     }
 
     @Test
