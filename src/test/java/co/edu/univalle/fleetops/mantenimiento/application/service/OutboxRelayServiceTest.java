@@ -18,7 +18,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -137,6 +136,6 @@ class OutboxRelayServiceTest {
         assertThat(event.destination()).isEqualTo("arn:aws:sns:us-east-2:000000000000:other.fifo");
         assertThat(event.groupId()).isEqualTo(id.toString());
         assertThat(event.attributes()).isEmpty();
-        verify(outboxRepository, never()).markAsSent(eq(id));
+        verify(outboxRepository, never()).markAsSent(id);
     }
 }

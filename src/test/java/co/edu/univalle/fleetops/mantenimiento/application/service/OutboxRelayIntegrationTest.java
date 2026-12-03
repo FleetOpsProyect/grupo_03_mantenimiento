@@ -20,6 +20,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.time.Month;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -28,6 +29,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * no-op adapter, which rejects every event: that is exactly the "SNS is down" case.
  */
 class OutboxRelayIntegrationTest extends AbstractIntegrationTest {
+
+    private static final LocalDateTime FIXED_TIME = LocalDateTime.of(2026, Month.NOVEMBER, 18, 10, 0);
 
     @Autowired
     private PublishPendingOutboxUseCase relay;
@@ -55,7 +58,7 @@ class OutboxRelayIntegrationTest extends AbstractIntegrationTest {
                 .deduplicationId(id.toString())
                 .status(OutboxStatus.PENDING)
                 .retryCount(0)
-                .createdAt(LocalDateTime.now())
+                .createdAt(FIXED_TIME)
                 .build());
         return id;
     }
@@ -77,8 +80,9 @@ class OutboxRelayIntegrationTest extends AbstractIntegrationTest {
         relay.publishPendingMessages();
 
         Map<String, Object> row = row(id);
-        assertThat(row.get("status")).isEqualTo("PENDING");
-        assertThat(row.get("attempts")).isEqualTo(1);
+        assertThat(row)
+                .containsEntry("status", "PENDING")
+                .containsEntry("attempts", 1);
         assertThat((String) row.get("last_error")).contains("deshabilitado");
         assertThat(row.get("sent_at")).isNull();
         assertThat(jdbc.queryForObject("SELECT next_attempt_at > now() FROM outbox_message WHERE id = ?",
@@ -93,7 +97,7 @@ class OutboxRelayIntegrationTest extends AbstractIntegrationTest {
 
         relay.publishPendingMessages();
 
-        assertThat(row(id).get("attempts")).isEqualTo(1);
+        assertThat(row(id)).containsEntry("attempts", 1);
     }
 
     @Test
@@ -108,8 +112,9 @@ class OutboxRelayIntegrationTest extends AbstractIntegrationTest {
         relay.publishPendingMessages();
 
         Map<String, Object> row = row(id);
-        assertThat(row.get("status")).isEqualTo("FAILED");
-        assertThat(row.get("attempts")).isEqualTo(3);
+        assertThat(row)
+                .containsEntry("status", "FAILED")
+                .containsEntry("attempts", 3);
     }
 
     @Test
