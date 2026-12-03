@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -133,11 +133,19 @@ public class OrderPersistenceAdapter implements OrderRepositoryPort {
         Page<MaintenanceOrderJpaEntity> page = repository.findAll(spec, pageRequest);
         List<MaintenanceOrder> content = page.getContent().stream().map(mapper::toDomain).collect(Collectors.toList());
 
-        Map<String, Object> summary = new HashMap<>();
+        String statusParam = filter.status() != null ? filter.status().name() : null;
+        String typeParam = filter.maintenanceType() != null ? filter.maintenanceType().name() : null;
+
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("by_status", buildStatusSummary(
+                repository.countByStatusFiltered(statusParam, typeParam, filter.vehicleId(), filter.technicianId())));
+        summary.put("by_type", buildTypeSummary(
+                repository.countByTypeFiltered(statusParam, typeParam, filter.vehicleId(), filter.technicianId())));
+
         Double avgHours = repository.calculateAverageRepairHoursFiltered(
                 filter.vehicleId(),
                 filter.technicianId(),
-                filter.maintenanceType() != null ? filter.maintenanceType().name() : null
+                typeParam
         );
         summary.put("avg_repair_hours", avgHours != null ? Math.round(avgHours * 100.0) / 100.0 : null);
 
@@ -149,5 +157,63 @@ public class OrderPersistenceAdapter implements OrderRepositoryPort {
                 page.getTotalPages(),
                 summary
         );
+    }
+
+    private Map<String, Long> buildStatusSummary(List<Object[]> rows) {
+        Map<String, Long> byStatus = new LinkedHashMap<>();
+        byStatus.put("PROGRAMADO_PENDIENTE", 0L);
+        byStatus.put("EN_PROCESO", 0L);
+        byStatus.put("COMPLETADO", 0L);
+
+        if (rows == null) {
+            return byStatus;
+        }
+        for (Object[] row : rows) {
+            if (row == null || row.length < 2 || row[0] == null || row[1] == null) {
+                continue;
+            }
+            String apiKey = toApiStatusKey(row[0].toString());
+            if (apiKey != null) {
+                byStatus.put(apiKey, ((Number) row[1]).longValue());
+            }
+        }
+        return byStatus;
+    }
+
+    private Map<String, Long> buildTypeSummary(List<Object[]> rows) {
+        Map<String, Long> byType = new LinkedHashMap<>();
+        byType.put("PREVENTIVO", 0L);
+        byType.put("CORRECTIVO", 0L);
+
+        if (rows == null) {
+            return byType;
+        }
+        for (Object[] row : rows) {
+            if (row == null || row.length < 2 || row[0] == null || row[1] == null) {
+                continue;
+            }
+            String apiKey = toApiTypeKey(row[0].toString());
+            if (apiKey != null) {
+                byType.put(apiKey, ((Number) row[1]).longValue());
+            }
+        }
+        return byType;
+    }
+
+    private String toApiStatusKey(String status) {
+        return switch (status) {
+            case "SCHEDULED_PENDING" -> "PROGRAMADO_PENDIENTE";
+            case "IN_PROGRESS" -> "EN_PROCESO";
+            case "COMPLETED" -> "COMPLETADO";
+            default -> null;
+        };
+    }
+
+    private String toApiTypeKey(String maintenanceType) {
+        return switch (maintenanceType) {
+            case "PREVENTIVE" -> "PREVENTIVO";
+            case "CORRECTIVE" -> "CORRECTIVO";
+            default -> null;
+        };
     }
 }
