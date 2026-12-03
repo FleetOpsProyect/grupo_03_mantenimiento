@@ -7,7 +7,7 @@ Análisis del microservicio con dos enfoques:
 
 Antes de ejecutar cualquier herramienta, lea el alcance en [scope.md](scope.md).
 
-## Actualizar el paquete nginx en la EC2 (sin cambio de código) `2a8bb94`: `server_tokens off` en `deploy/nginx/security.conf` `2a8bb94`: `Strict-Transport-Security` en `deploy/nginx/security.conf` `2a8bb94`: `SecurityHeadersFilter` `2a8bb94`: `SecurityHeadersFilter` (`same-origin`) `2a8bb94`: `SecurityHeadersFilter` (`Cache-Control: no-store` por defecto) | Corregido | || Corregido | || Corregido | || Corregido en el repositorio; pendiente de aplicar en la EC2 | || Corregido en el repositorio; pendiente de aplicar en la EC2 | || Pendiente: se aplica en la EC2 | |Estructura
+## Estructura
 
 | Ruta | Contenido |
 |------|-----------|
