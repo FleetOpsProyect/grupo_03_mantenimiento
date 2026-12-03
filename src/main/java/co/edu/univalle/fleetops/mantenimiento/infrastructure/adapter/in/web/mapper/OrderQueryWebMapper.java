@@ -24,6 +24,10 @@ public class OrderQueryWebMapper {
 
     private static final String INVALID_REQUEST_MESSAGE =
             "Estructura de solicitud inválida o campos requeridos ausentes";
+    private static final String FIELD_TECHNICIAN_ID = "technician_id";
+    private static final String KEY_BY_STATUS = "by_status";
+    private static final String KEY_BY_TYPE = "by_type";
+    private static final String KEY_AVG_REPAIR_HOURS = "avg_repair_hours";
 
     public OrderFilter toMyOrdersFilter(String technicianId,
                                         String tecnicoId,
@@ -66,10 +70,10 @@ public class OrderQueryWebMapper {
 
     private UUID resolveTechnicianId(String technicianId, String tecnicoId) {
         if (technicianId != null && tecnicoId != null && !technicianId.equals(tecnicoId)) {
-            throw new InvalidRequestException("technician_id", "CONFLICTO_PARAMETROS", INVALID_REQUEST_MESSAGE);
+            throw new InvalidRequestException(FIELD_TECHNICIAN_ID, "CONFLICTO_PARAMETROS", INVALID_REQUEST_MESSAGE);
         }
         String rawValue = technicianId != null ? technicianId : tecnicoId;
-        String fieldName = technicianId != null ? "technician_id" : (tecnicoId != null ? "tecnico_id" : "technician_id");
+        String fieldName = (technicianId == null && tecnicoId != null) ? "tecnico_id" : FIELD_TECHNICIAN_ID;
 
         if (rawValue == null || rawValue.isBlank()) {
             throw new InvalidRequestException(fieldName, "CAMPO_REQUERIDO", INVALID_REQUEST_MESSAGE);
@@ -123,14 +127,14 @@ public class OrderQueryWebMapper {
         if (rawSummary == null) {
             return normalized;
         }
-        if (rawSummary.containsKey("by_status") && rawSummary.get("by_status") != null) {
-            normalized.put("by_status", rawSummary.get("by_status"));
+        if (rawSummary.containsKey(KEY_BY_STATUS) && rawSummary.get(KEY_BY_STATUS) != null) {
+            normalized.put(KEY_BY_STATUS, rawSummary.get(KEY_BY_STATUS));
         }
-        if (rawSummary.containsKey("by_type") && rawSummary.get("by_type") != null) {
-            normalized.put("by_type", rawSummary.get("by_type"));
+        if (rawSummary.containsKey(KEY_BY_TYPE) && rawSummary.get(KEY_BY_TYPE) != null) {
+            normalized.put(KEY_BY_TYPE, rawSummary.get(KEY_BY_TYPE));
         }
-        if (rawSummary.containsKey("avg_repair_hours")) {
-            normalized.put("avg_repair_hours", rawSummary.get("avg_repair_hours"));
+        if (rawSummary.containsKey(KEY_AVG_REPAIR_HOURS)) {
+            normalized.put(KEY_AVG_REPAIR_HOURS, rawSummary.get(KEY_AVG_REPAIR_HOURS));
         }
         return normalized;
     }
@@ -146,9 +150,9 @@ public class OrderQueryWebMapper {
         byType.put("CORRECTIVO", 0L);
 
         Map<String, Object> summary = new LinkedHashMap<>();
-        summary.put("by_status", byStatus);
-        summary.put("by_type", byType);
-        summary.put("avg_repair_hours", null);
+        summary.put(KEY_BY_STATUS, byStatus);
+        summary.put(KEY_BY_TYPE, byType);
+        summary.put(KEY_AVG_REPAIR_HOURS, null);
         return summary;
     }
 }

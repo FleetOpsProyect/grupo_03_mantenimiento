@@ -37,6 +37,7 @@ public class GlobalExceptionHandler {
     private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);
     private static final PropertyNamingStrategies.SnakeCaseStrategy SNAKE_CASE =
             new PropertyNamingStrategies.SnakeCaseStrategy();
+    private static final String VALIDATION_ERROR_CODE = "VALIDATION_ERROR";
     private static final String INVALID_REQUEST_MESSAGE = "Estructura de solicitud inválida o campos requeridos ausentes";
 
     // ---------- 400: la petición está mal formada (no llega al dominio) ----------
@@ -47,14 +48,14 @@ public class GlobalExceptionHandler {
                 .map(fe -> new ApiError.FieldError(SNAKE_CASE.translate(fe.getField()), fe.getCode()))
                 .toList();
         return build(HttpStatus.BAD_REQUEST,
-                ApiError.withErrors("VALIDATION_ERROR", INVALID_REQUEST_MESSAGE, req.getRequestURI(), errors));
+                ApiError.withErrors(VALIDATION_ERROR_CODE, INVALID_REQUEST_MESSAGE, req.getRequestURI(), errors));
     }
 
     @ExceptionHandler(InvalidRequestException.class)
     public ResponseEntity<ApiError> handleInvalidRequest(InvalidRequestException ex, HttpServletRequest req) {
         List<ApiError.FieldError> errors = List.of(new ApiError.FieldError(ex.getField(), ex.getCode()));
         return build(HttpStatus.BAD_REQUEST,
-                ApiError.withErrors("VALIDATION_ERROR", ex.getMessage(), req.getRequestURI(), errors));
+                ApiError.withErrors(VALIDATION_ERROR_CODE, ex.getMessage(), req.getRequestURI(), errors));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -68,7 +69,7 @@ public class GlobalExceptionHandler {
         // P. ej. un {id} de la ruta que no es UUID: se rechaza sin consultar la base de datos
         List<ApiError.FieldError> errors = List.of(new ApiError.FieldError(ex.getName(), "FORMATO_INVALIDO"));
         return build(HttpStatus.BAD_REQUEST,
-                ApiError.withErrors("VALIDATION_ERROR", INVALID_REQUEST_MESSAGE, req.getRequestURI(), errors));
+                ApiError.withErrors(VALIDATION_ERROR_CODE, INVALID_REQUEST_MESSAGE, req.getRequestURI(), errors));
     }
 
     // ---------- Excepciones de dominio ----------

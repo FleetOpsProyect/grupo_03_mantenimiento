@@ -20,6 +20,7 @@ import org.springframework.dao.QueryTimeoutException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.Month;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,6 +35,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class GetOrderDetailServiceTest {
+
+    private static final LocalDateTime FIXED_TIME = LocalDateTime.of(2026, Month.NOVEMBER, 18, 10, 0);
 
     @Mock
     private OrderRepositoryPort orderRepository;
@@ -65,8 +68,8 @@ class GetOrderDetailServiceTest {
                 .currentMileage(25000)
                 .description("Revisión preventiva 25.000 km")
                 .totalCost(new BigDecimal("150000.00"))
-                .createdAt(LocalDateTime.now().minusDays(1))
-                .updatedAt(LocalDateTime.now())
+                .createdAt(FIXED_TIME.minusDays(1))
+                .updatedAt(FIXED_TIME)
                 .build();
 
         MaintenanceLogAttachment attachment = MaintenanceLogAttachment.builder()
@@ -76,7 +79,7 @@ class GetOrderDetailServiceTest {
                 .fileName("frenos.jpg")
                 .mimeType("image/jpeg")
                 .fileSizeBytes(102400L)
-                .createdAt(LocalDateTime.now())
+                .createdAt(FIXED_TIME)
                 .build();
 
         MaintenanceLog log = MaintenanceLog.builder()
@@ -88,7 +91,7 @@ class GetOrderDetailServiceTest {
                 .authorType("TECHNICIAN")
                 .authorId("tec-1")
                 .authorName("Carlos Ruiz")
-                .registeredAt(LocalDateTime.now())
+                .registeredAt(FIXED_TIME)
                 .attachments(List.of(attachment))
                 .build();
 
