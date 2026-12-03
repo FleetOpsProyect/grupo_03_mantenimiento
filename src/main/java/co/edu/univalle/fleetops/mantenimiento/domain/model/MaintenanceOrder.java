@@ -1,6 +1,8 @@
 package co.edu.univalle.fleetops.mantenimiento.domain.model;
 
+import co.edu.univalle.fleetops.mantenimiento.domain.exception.BusinessRuleException;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.InvalidStateTransitionException;
+import co.edu.univalle.fleetops.mantenimiento.domain.exception.ResourceConflictException;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceOrigin;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceStatus;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceType;
@@ -79,6 +81,26 @@ public class MaintenanceOrder {
         this.completedAt = now;
         this.totalCost = (computedTotalCost != null) ? computedTotalCost : BigDecimal.ZERO;
         this.updatedAt = now;
+    }
+
+    /**
+     * HU-09: incorpora un avance a la bitácora de la orden. Solo se permite con la orden EN_PROCESO, y el
+     * costo del avance se suma al costo total, que es el que HU-08 congela al completar la orden.
+     * No agrega el log a {@link #logs}: el caso de uso lo persiste por separado con su propio repositorio.
+     */
+    public void recordLog(MaintenanceLog log) {
+        if (this.status != MaintenanceStatus.IN_PROGRESS) {
+            throw new ResourceConflictException("ORDER_NOT_IN_PROGRESS",
+                    "Solo se pueden registrar avances en una orden EN_PROCESO");
+        }
+        BigDecimal cost = log.getCostDelta() != null ? log.getCostDelta() : BigDecimal.ZERO;
+        if (cost.signum() < 0) {
+            throw new BusinessRuleException("INVALID_COST", "El costo del avance no puede ser negativo");
+        }
+        log.setOrderId(this.id);
+        log.setCostDelta(cost);
+        this.totalCost = (this.totalCost != null ? this.totalCost : BigDecimal.ZERO).add(cost);
+        this.updatedAt = LocalDateTime.now(BOGOTA_ZONE);
     }
 
     public void cancel(String cancelReason) {
