@@ -1,5 +1,6 @@
 package co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web;
 
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.config.SecurityConfig;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.BusinessRuleException;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.EntityNotFoundException;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.ResourceConflictException;
@@ -15,6 +16,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.MediaType;
@@ -42,7 +44,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * manejador global de errores, pero el caso de uso es un mock (no hay BD ni Vehículos).
  */
 @WebMvcTest(RuleController.class)
-@Import(RuleWebMapper.class)
+@Import({RuleWebMapper.class, SecurityConfig.class})
+@WithMockUser(roles = {"FLEET_ADMIN", "MAINTENANCE_TECHNICIAN"})
 class RuleControllerTest {
 
     private static final String URL = "/maintenance/rules";

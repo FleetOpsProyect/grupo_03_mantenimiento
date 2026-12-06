@@ -1,5 +1,6 @@
 package co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.controller;
 
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.config.SecurityConfig;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.BusinessRuleException;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.EntityNotFoundException;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.ResourceConflictException;
@@ -15,6 +16,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -38,7 +40,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Capa web de HU-09: validación, contrato JSON y códigos HTTP. El caso de uso es un mock. */
 @WebMvcTest(OrderLogController.class)
-@Import(LogWebMapper.class)
+@Import({LogWebMapper.class, SecurityConfig.class})
+@WithMockUser(roles = {"FLEET_ADMIN", "MAINTENANCE_TECHNICIAN"})
 class OrderLogControllerTest {
 
     private static final String VALID_BODY = """

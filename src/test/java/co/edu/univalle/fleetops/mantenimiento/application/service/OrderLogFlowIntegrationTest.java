@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -35,6 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * nuevo no borra los anteriores), su costo se suma a la orden y HU-08 conserva ese total al completar.
  */
 @AutoConfigureMockMvc
+@WithMockUser(roles = {"FLEET_ADMIN", "MAINTENANCE_TECHNICIAN"})
 class OrderLogFlowIntegrationTest extends AbstractIntegrationTest {
 
     private static final LocalDateTime FIXED_TIME = LocalDateTime.of(2026, Month.DECEMBER, 2, 10, 0);
