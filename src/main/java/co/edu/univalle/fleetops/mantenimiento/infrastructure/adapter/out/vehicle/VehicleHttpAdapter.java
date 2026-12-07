@@ -68,7 +68,9 @@ public class VehicleHttpAdapter implements VehicleServiceClientPort {
                         .uri("/vehicles/{id}", vehicleId)
                         .retrieve()
                         .body(VehicleDto.class);
-                return Optional.ofNullable(dto).map(d -> toSummary(d, vehicleId));
+                return Optional.ofNullable(dto)
+                        .filter(d -> !d.isDeleted())
+                        .map(d -> toSummary(d, vehicleId));
             } catch (HttpClientErrorException.NotFound ex) {
                 return Optional.empty();
             }
@@ -214,8 +216,13 @@ public class VehicleHttpAdapter implements VehicleServiceClientPort {
             @JsonAlias("vehicle_id") String id,
             @JsonAlias("estado") String status,
             @JsonAlias("tipo") String vehicleType,
-            @JsonAlias("kilometraje_actual") Double odometerKm
+            @JsonAlias("kilometraje_actual") Double odometerKm,
+            Boolean deleted
     ) {
+        /** MS Vehículos devuelve los vehículos dados de baja con deleted=true (y estado DELETED). */
+        boolean isDeleted() {
+            return Boolean.TRUE.equals(deleted) || "DELETED".equalsIgnoreCase(status);
+        }
     }
 
     /** Respuesta paginada de GET /vehicles: {content: [...], page, size, total}. */

@@ -90,6 +90,32 @@ class VehicleHttpAdapterTest {
     }
 
     @Test
+    @DisplayName("GET /vehicles/{id} 200 con deleted=true: un vehículo dado de baja se trata como inexistente")
+    void shouldTreatDeletedVehicleAsNotFound() {
+        UUID id = UUID.randomUUID();
+        String body = "{\"vehicle_id\":\"" + id + "\",\"vehicle_type\":\"CAR\","
+                + "\"status\":\"ACTIVE\",\"odometer_km\":1000,\"deleted\":true}";
+        server.expect(requestTo(BASE + "/vehicles/" + id))
+                .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+
+        assertTrue(adapter.getVehicleById(id).isEmpty());
+        server.verify();
+    }
+
+    @Test
+    @DisplayName("GET /vehicles/{id} 200 con status DELETED: se trata como inexistente")
+    void shouldTreatDeletedStatusAsNotFound() {
+        UUID id = UUID.randomUUID();
+        String body = "{\"vehicle_id\":\"" + id + "\",\"vehicle_type\":\"CAR\","
+                + "\"status\":\"DELETED\",\"odometer_km\":1000}";
+        server.expect(requestTo(BASE + "/vehicles/" + id))
+                .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+
+        assertTrue(adapter.getVehicleById(id).isEmpty());
+        server.verify();
+    }
+
+    @Test
     @DisplayName("GET /vehicles/{id} 404: el vehículo no existe")
     void shouldReturnEmptyWhenNotFound() {
         UUID id = UUID.randomUUID();

@@ -101,6 +101,14 @@ Puedes consultar la documentación técnica extendida y los artefactos de diseñ
 | MS Incidentes | AWS SQS | Evento entrante `incidente.reportado` para órdenes correctivas |
 | MS Vehículos | AWS SNS | Evento saliente `mantenimiento.finalizado` para reactivar flota |
 
+Endpoints de MS Vehículos que consume este servicio:
+
+| Endpoint | Uso |
+|---|---|
+| `GET /vehicles/{id}` | HU-01 (regla de alcance `VEHICULO`) y HU-03: el vehículo debe existir. Un vehículo dado de baja (`deleted: true` o estado `DELETED`) se trata como inexistente y responde `404 VEHICLE_NOT_FOUND` |
+| `GET /vehicles?status=ACTIVE&page=0&size=100` | HU-02: flota activa para el scheduler preventivo (páginas desde 0) |
+| `PUT /vehicles/{id}/status` | HU-02, HU-03 y HU-04: body `{"status": "IN_MAINTENANCE", "maintenance_id": "<uuid>"}`, idempotente por `maintenance_id` |
+
 ### Infraestructura y datos
 | Tecnología | Versión | Uso |
 |---|---|---|
