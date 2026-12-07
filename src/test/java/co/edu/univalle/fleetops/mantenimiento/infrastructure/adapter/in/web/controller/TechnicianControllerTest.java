@@ -7,6 +7,8 @@ import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.mapp
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.config.SecurityConfig;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -19,13 +21,16 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.LocalDateTime;
 import java.time.Month;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -117,5 +122,66 @@ class TechnicianControllerTest {
                 .andExpect(status().isForbidden());
 
         verify(manageTechniciansUseCase, never()).registerTechnician(any());
+    }
+
+    @Test
+    @DisplayName("GET /technicians lista los técnicos con el filtro de actividad y la paginación")
+    void shouldListTechnicians() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(manageTechniciansUseCase.listTechnicians(true, 2, 10)).thenReturn(List.of(Technician.builder()
+                .id(id)
+                .name("Técnico Demo")
+                .email("tecnico.demo@fleetops.test")
+                .isActive(true)
+                .createdAt(FIXED_NOW)
+                .updatedAt(FIXED_NOW)
+                .build()));
+
+        mockMvc.perform(get(URL).param("is_active", "true").param("page", "2").param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenido.length()").value(1))
+                .andExpect(jsonPath("$.contenido[0].id").value(id.toString()))
+                .andExpect(jsonPath("$.contenido[0].email").value("tecnico.demo@fleetops.test"))
+                .andExpect(jsonPath("$.contenido[0].is_active").value(true))
+                .andExpect(jsonPath("$.page").value(2))
+                .andExpect(jsonPath("$.size").value(10));
+    }
+
+    @Test
+    @DisplayName("GET /technicians sin parámetros lista todos los técnicos en la página 1 de 20")
+    void shouldListAllTechniciansByDefault() throws Exception {
+        when(manageTechniciansUseCase.listTechnicians(null, 1, 20)).thenReturn(List.of());
+
+        mockMvc.perform(get(URL))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenido.length()").value(0))
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.size").value(20));
+
+        verify(manageTechniciansUseCase).listTechnicians(null, 1, 20);
+    }
+
+    @ParameterizedTest(name = "{0}={1} responde 400")
+    @CsvSource({
+            "page,      0",
+            "size,      0",
+            "size,      101",
+            "is_active, quizas"
+    })
+    @DisplayName("GET /technicians con parámetros inválidos responde 400")
+    void shouldRejectInvalidListParameters(String field, String value) throws Exception {
+        mockMvc.perform(get(URL).param(field, value))
+                .andExpect(status().isBadRequest());
+
+        verify(manageTechniciansUseCase, never()).listTechnicians(any(), anyInt(), anyInt());
+    }
+
+    @Test
+    @WithMockUser(roles = "MAINTENANCE_TECHNICIAN")
+    @DisplayName("GET /technicians con rol de técnico responde 403")
+    void shouldForbidTechnicianRoleOnList() throws Exception {
+        mockMvc.perform(get(URL)).andExpect(status().isForbidden());
+
+        verify(manageTechniciansUseCase, never()).listTechnicians(any(), anyInt(), anyInt());
     }
 }

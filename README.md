@@ -186,6 +186,15 @@ emisor del token, y toma los roles del claim `cognito:groups`:
 - Sin `COGNITO_ISSUER_URI` se usa el User Pool de FleetOps (`us-east-1_dQAlPTB23`, región `us-east-1`).
 - Para probar en local se usa un token real de un usuario de prueba del User Pool.
 
+#### Consultas del administrador
+
+| Endpoint | Parámetros opcionales |
+|----------|-----------------------|
+| `GET /maintenance` (HU-05) | `estado` (`PROGRAMADO_PENDIENTE`, `EN_PROCESO`, `COMPLETADO`), `tipo_mantenimiento` (`PREVENTIVO`, `CORRECTIVO`), `vehiculo_id`, `tecnico_id`, `page` (1), `size` (20, máximo 100) |
+| `GET /technicians` | `is_active` (`true` o `false`), `page` (1), `size` (20, máximo 100) |
+
+Los filtros se combinan entre sí; un valor inválido responde `400` indicando el campo.
+
 #### Técnicos y Cognito
 
 Las credenciales de los técnicos viven en Cognito; la base de datos solo guarda sus datos de negocio.
