@@ -167,7 +167,7 @@ SPRING_DATASOURCE_PASSWORD=<tu-contraseña-db>
 AWS_REGION=us-east-2
 AWS_ACCESS_KEY_ID=<tu-access-key-id>
 AWS_SECRET_ACCESS_KEY=<tu-secret-access-key>
-AWS_SNS_TOPIC_ARN=arn:aws:sns:us-east-2:<account-id>:fleetops-maintenance-events.fifo
+AWS_SNS_TOPIC_ARN=arn:aws:sns:us-east-2:<account-id>:fleetops-maintenance-events
 AWS_SQS_INCIDENT_QUEUE=fleetops-maintenance-incidents
 
 # Integración con Microservicio de Vehículos
@@ -287,7 +287,7 @@ Una vez iniciado el microservicio, verifica los endpoints principales:
 
 Las rutas son solo en inglés (decisión #1 de `solution/decisiones_y_observaciones.md`); `estado` acepta también `IN_PROGRESS` / `COMPLETED`.
 
-Al completar, la orden y el evento `maintenance_completed_event` se guardan en la **misma transacción** (tabla `outbox_message`). El relay del outbox (`scheduler.outbox-relay.fixed-delay-ms`, 5 s por defecto) lo publica en el topic SNS FIFO con `MessageGroupId = vehicle_id`, `MessageDeduplicationId = event_id` y el atributo `event_type`; MS Vehículos lo consume para reactivar el vehículo. Si SNS falla, el mensaje se reintenta con backoff y queda `FAILED` tras 3 intentos. Con SNS deshabilitado (`AWS_SNS_ENABLED=false`) el relay no corre y los eventos quedan pendientes.
+Al completar, la orden y el evento `maintenance_completed_event` se guardan en la **misma transacción** (tabla `outbox_message`). El relay del outbox (`scheduler.outbox-relay.fixed-delay-ms`, 5 s por defecto) lo publica en el topic SNS estándar con el atributo `event_type` (los suscriptores filtran por él; si el topic fuera `.fifo`, también envía `MessageGroupId = vehicle_id` y `MessageDeduplicationId = event_id`); MS Vehículos lo consume para reactivar el vehículo. Si SNS falla, el mensaje se reintenta con backoff y queda `FAILED` tras 3 intentos. Con SNS deshabilitado (`AWS_SNS_ENABLED=false`) el relay no corre y los eventos quedan pendientes.
 
 ```json
 {
