@@ -1,5 +1,6 @@
 package co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.controller;
 
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.security.AuthenticatedTechnician;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.MaintenanceOrder;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceStatus;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceType;
@@ -34,6 +35,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
 @RestController
@@ -66,8 +68,10 @@ public class OrderController {
 
     @GetMapping("/maintenance/my_orders")
     @Operation(summary = "Listar órdenes de mantenimiento asignadas a un técnico (HU-07)",
-            description = "Consulta paginada de órdenes asignadas al técnico indicado por technician_id (o alias tecnico_id), "
-                    + "con filtrado opcional por estado (PROGRAMADO_PENDIENTE o EN_PROCESO) y bloque resumen.")
+            description = "Consulta paginada de las órdenes asignadas al técnico autenticado (atributo "
+                    + "custom:technician_id del token de Cognito), con filtrado opcional por estado "
+                    + "(PROGRAMADO_PENDIENTE o EN_PROCESO) y bloque resumen. Con un token de técnico se ignora "
+                    + "technician_id (o alias tecnico_id).")
     public ResponseEntity<PagedOrdersResponse> getMyOrders(
             @RequestParam(name = "technician_id", required = false) String technicianId,
             @RequestParam(name = "tecnico_id", required = false) String tecnicoId,
@@ -75,8 +79,12 @@ public class OrderController {
             @RequestParam(name = "estado", required = false) String estado,
             @RequestParam(name = "page", defaultValue = "1") int page,
             @RequestParam(name = "size", defaultValue = "20") int size) {
-        OrderFilter filter = orderQueryWebMapper.toMyOrdersFilter(
-                technicianId, tecnicoId, status, estado, page, size);
+        // A technician only sees their own orders: the token identity replaces the query parameters
+        Optional<UUID> tokenTechnicianId = AuthenticatedTechnician.currentTechnicianId();
+        OrderFilter filter = tokenTechnicianId
+                .map(id -> orderQueryWebMapper.toMyOrdersFilter(id.toString(), null, status, estado, page, size))
+                .orElseGet(() -> orderQueryWebMapper.toMyOrdersFilter(
+                        technicianId, tecnicoId, status, estado, page, size));
         PagedOrdersResult result = queryOrdersUseCase.queryOrders(filter);
         return ResponseEntity.ok(orderQueryWebMapper.toPagedResponse(result));
     }
@@ -100,7 +108,8 @@ public class OrderController {
             @PathVariable("id") UUID id,
             @Valid @RequestBody UpdateOrderStatusRequest request) {
 
-        MaintenanceOrder order = updateOrderStatusUseCase.updateStatus(id, parseStatus(request.getEstado()));
+        MaintenanceOrder order = updateOrderStatusUseCase.updateStatus(id, parseStatus(request.getEstado()),
+                AuthenticatedTechnician.currentTechnicianId().orElse(null));
         String message = order.getStatus() == MaintenanceStatus.COMPLETED
                 ? "Orden de mantenimiento completada exitosamente"
                 : "Orden de mantenimiento iniciada exitosamente";

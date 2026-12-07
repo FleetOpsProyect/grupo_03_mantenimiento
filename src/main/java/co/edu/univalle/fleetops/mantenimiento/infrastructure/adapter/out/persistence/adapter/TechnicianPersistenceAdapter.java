@@ -37,14 +37,6 @@ public class TechnicianPersistenceAdapter implements TechnicianRepositoryPort {
         technician.setUpdatedAt(LocalDateTime.now());
 
         TechnicianJpaEntity entity = mapper.toEntity(technician);
-
-        // Preservar la contraseña existente si se está actualizando un técnico
-        if (technician.getId() != null) {
-            repository.findById(technician.getId()).ifPresent(existing -> {
-                entity.setPassword(existing.getPassword());
-            });
-        }
-
         return mapper.toDomain(repository.save(entity));
     }
 

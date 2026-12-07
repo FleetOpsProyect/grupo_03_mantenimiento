@@ -73,8 +73,19 @@ public class UpdateOrderStatusService implements UpdateOrderStatusUseCase {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public MaintenanceOrder updateStatus(UUID orderId, MaintenanceStatus newStatus) {
+        // Annotated on its own: a call to the other overload from here would bypass the transactional proxy
+        return updateStatus(orderId, newStatus, null);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public MaintenanceOrder updateStatus(UUID orderId, MaintenanceStatus newStatus, UUID actingTechnicianId) {
         // The row lock makes concurrent requests wait, so an order cannot be completed twice
         MaintenanceOrder order = findOrderForUpdate(orderId);
+        if (actingTechnicianId != null && !actingTechnicianId.equals(order.getTechnicianId())) {
+            throw new BusinessRuleException("TECHNICIAN_NOT_ASSIGNED",
+                    "La orden no está asignada al técnico autenticado");
+        }
 
         switch (newStatus) {
             case IN_PROGRESS -> order.startProgress();

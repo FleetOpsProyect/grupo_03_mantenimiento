@@ -8,9 +8,6 @@ import org.springframework.stereotype.Component;
 public class TechnicianPersistenceMapper {
 
     public Technician toDomain(TechnicianJpaEntity entity) {
-        if (entity == null) {
-            return null;
-        }
         return Technician.builder()
                 .id(entity.getId())
                 .email(entity.getEmail())
@@ -23,9 +20,6 @@ public class TechnicianPersistenceMapper {
     }
 
     public TechnicianJpaEntity toEntity(Technician domain) {
-        if (domain == null) {
-            return null;
-        }
         return TechnicianJpaEntity.builder()
                 .id(domain.getId())
                 .email(domain.getEmail())
