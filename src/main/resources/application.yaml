@@ -52,6 +52,19 @@ spring:
       sqs:
         enabled: ${AWS_SQS_ENABLED:true}
 
+  # ====================================================================
+  # Seguridad: validación del JWT de Cognito (OAuth2 Resource Server)
+  # El servicio descarga las claves públicas del User Pool y verifica la firma, la expiración y el
+  # emisor de cada token. Formato: https://cognito-idp.<región>.amazonaws.com/<userPoolId>
+  # Por defecto se usa el User Pool de FleetOps (us-east-1); COGNITO_ISSUER_URI permite cambiarlo.
+  # Las rutas públicas (Swagger, Actuator) no requieren token.
+  # ====================================================================
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${COGNITO_ISSUER_URI:https://cognito-idp.us-east-1.amazonaws.com/us-east-1_dQAlPTB23}
+
 aws:
   messaging:
     sns:
