@@ -164,7 +164,27 @@ AWS_SQS_INCIDENT_QUEUE=fleetops-maintenance-incidents
 
 # Integración con Microservicio de Vehículos
 VEHICLES_SERVICE_URL=http://<host-vehiculos>:8081
+
+# Autenticación: User Pool de Cognito que emite los tokens (opcional, este es el valor por defecto)
+COGNITO_ISSUER_URI=https://cognito-idp.us-east-1.amazonaws.com/us-east-1_dQAlPTB23
 ```
+
+#### Autenticación con Cognito
+
+Todas las rutas del API exigen el header `Authorization: Bearer <token>` con un JWT emitido por el
+User Pool configurado en `COGNITO_ISSUER_URI`. El servicio valida la firma, la expiración y el
+emisor del token, y toma los roles del claim `cognito:groups`:
+
+| Grupo de Cognito | Rutas |
+|------------------|-------|
+| `FLEET_ADMIN` | `POST/GET /maintenance`, `PUT /maintenance/{id}/technician`, `/maintenance/rules`, `/technicians` |
+| `MAINTENANCE_TECHNICIAN` | `GET /maintenance/my_orders`, `PUT /maintenance/{id}/status`, `POST /maintenance/{id}/logs` |
+| Ambos | `GET /maintenance/{id}` |
+
+- Sin token o con un token inválido: `401`. Con un token válido sin el grupo requerido: `403`.
+- Swagger UI y Actuator no requieren token. En Swagger UI, el botón **Authorize** recibe el token.
+- Sin `COGNITO_ISSUER_URI` se usa el User Pool de FleetOps (`us-east-1_dQAlPTB23`, región `us-east-1`).
+- Para probar en local se usa un token real de un usuario de prueba del User Pool.
 
 > [!WARNING]
 > El archivo `.env` contiene credenciales privadas, se encuentra protegido por `.gitignore` y **nunca** debe comitearse al repositorio.
