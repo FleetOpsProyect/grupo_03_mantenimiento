@@ -1,6 +1,7 @@
 package co.edu.univalle.fleetops.mantenimiento.application.service;
 
 import co.edu.univalle.fleetops.mantenimiento.domain.event.PreventiveMaintenanceRequiredEvent;
+import co.edu.univalle.fleetops.mantenimiento.domain.exception.ResourceConflictException;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.ServiceUnavailableException;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.MaintenanceOrder;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.MaintenanceRule;
@@ -31,6 +32,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * HU-02: Ejecución de la inspección preventiva periódica multicriterio.
@@ -51,6 +53,8 @@ public class ExecutePreventiveInspectionService implements ExecutePreventiveInsp
     private final OutboxRepositoryPort outboxRepository;
     private final ObjectMapper objectMapper;
     private final Counter generatedOrdersCounter;
+    /** Avoids two overlapping runs (daily scheduler and manual trigger), which could duplicate orders. */
+    private final AtomicBoolean running = new AtomicBoolean(false);
 
     public ExecutePreventiveInspectionService(
             VehicleServiceClientPort vehicleClient,
@@ -72,7 +76,15 @@ public class ExecutePreventiveInspectionService implements ExecutePreventiveInsp
 
     @Override
     public void executeInspection() {
-        runInspectionProcess();
+        if (!running.compareAndSet(false, true)) {
+            throw new ResourceConflictException("INSPECTION_IN_PROGRESS",
+                    "Ya hay una inspección preventiva en ejecución");
+        }
+        try {
+            runInspectionProcess();
+        } finally {
+            running.set(false);
+        }
     }
 
     private void runInspectionProcess() {

@@ -1,6 +1,7 @@
 package co.edu.univalle.fleetops.mantenimiento.application.service;
 
 import co.edu.univalle.fleetops.mantenimiento.domain.event.PreventiveMaintenanceRequiredEvent;
+import co.edu.univalle.fleetops.mantenimiento.domain.exception.ResourceConflictException;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.ServiceUnavailableException;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.MaintenanceOrder;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.MaintenanceRule;
@@ -31,10 +32,14 @@ import java.time.Month;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -324,5 +329,40 @@ class ExecutePreventiveInspectionServiceTest {
         assertEquals(OutboxStatus.PENDING, outbox.getStatus());
         assertEquals("SNS connection timeout", outbox.getErrorMessage());
         assertEquals(1.0, meterRegistry.counter("scheduler_mantenimientos_generados_total").count());
+    }
+
+    @Test
+    @DisplayName("Rechaza una segunda ejecución mientras otra inspección sigue en curso")
+    void shouldRejectConcurrentInspection() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        when(vehicleClient.getActiveVehicles()).thenAnswer(invocation -> {
+            started.countDown();
+            assertTrue(release.await(5, TimeUnit.SECONDS));
+            return List.of();
+        });
+
+        CompletableFuture<Void> firstRun = CompletableFuture.runAsync(service::executeInspection);
+        assertTrue(started.await(5, TimeUnit.SECONDS));
+
+        ResourceConflictException ex = assertThrows(ResourceConflictException.class, service::executeInspection);
+        assertEquals("INSPECTION_IN_PROGRESS", ex.getErrorCode());
+
+        release.countDown();
+        firstRun.get(5, TimeUnit.SECONDS);
+        verify(vehicleClient, times(1)).getActiveVehicles();
+    }
+
+    @Test
+    @DisplayName("Libera el candado de ejecución aunque la inspección falle")
+    void shouldAllowNewInspectionAfterFailure() {
+        when(vehicleClient.getActiveVehicles())
+                .thenThrow(new RuntimeException("timeout"))
+                .thenReturn(List.of());
+
+        assertThrows(ServiceUnavailableException.class, service::executeInspection);
+        service.executeInspection();
+
+        verify(vehicleClient, times(2)).getActiveVehicles();
     }
 }
