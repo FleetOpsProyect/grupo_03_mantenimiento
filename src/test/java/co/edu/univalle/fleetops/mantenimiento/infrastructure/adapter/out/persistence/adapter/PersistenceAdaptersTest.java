@@ -97,7 +97,7 @@ class PersistenceAdaptersTest {
     private OutboxMessagePersistenceMapper outboxMapper = new OutboxMessagePersistenceMapper();
 
     @Test
-    @DisplayName("TechnicianPersistenceAdapter operations and password preservation")
+    @DisplayName("TechnicianPersistenceAdapter operations")
     void testTechnicianAdapter() {
         TechnicianPersistenceAdapter adapter = new TechnicianPersistenceAdapter(technicianRepository, technicianMapper);
 
@@ -114,7 +114,6 @@ class PersistenceAdaptersTest {
                 .id(techId)
                 .name("Pedro Antiguo")
                 .email("pedro@fleetops.com")
-                .password("$2a$10$hashedPassword")
                 .phoneNumber("+573001234567")
                 .isActive(true)
                 .createdAt(LocalDateTime.now())
@@ -132,8 +131,7 @@ class PersistenceAdaptersTest {
         assertNotNull(saved);
         assertEquals(techId, saved.getId());
 
-        // Verificamos que la contraseña se preservó en la entidad guardada
-        assertEquals("$2a$10$hashedPassword", captor.getValue().getPassword());
+        assertEquals("Pedro", captor.getValue().getName());
 
         Optional<Technician> foundById = adapter.findById(techId);
         assertTrue(foundById.isPresent());

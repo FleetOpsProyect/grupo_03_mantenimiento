@@ -75,7 +75,7 @@ class OrderStatusControllerTest {
     })
     @DisplayName("PUT /maintenance/{id}/status responde 200 con el estado en español")
     void shouldUpdateStatus(String requested, MaintenanceStatus expected, String shown, String message) throws Exception {
-        when(updateOrderStatusUseCase.updateStatus(ORDER_ID, expected)).thenReturn(order(expected));
+        when(updateOrderStatusUseCase.updateStatus(ORDER_ID, expected, null)).thenReturn(order(expected));
 
         mockMvc.perform(put("/maintenance/{id}/status", ORDER_ID)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -85,7 +85,7 @@ class OrderStatusControllerTest {
                 .andExpect(jsonPath("$.estado", is(shown)))
                 .andExpect(jsonPath("$.mensaje", is(message)));
 
-        verify(updateOrderStatusUseCase).updateStatus(ORDER_ID, expected);
+        verify(updateOrderStatusUseCase).updateStatus(ORDER_ID, expected, null);
     }
 
     @ParameterizedTest
@@ -139,7 +139,7 @@ class OrderStatusControllerTest {
     @Test
     @DisplayName("Una orden inexistente responde 404")
     void shouldReturn404WhenOrderDoesNotExist() throws Exception {
-        when(updateOrderStatusUseCase.updateStatus(any(), any()))
+        when(updateOrderStatusUseCase.updateStatus(any(), any(), any()))
                 .thenThrow(new EntityNotFoundException("ORDER_NOT_FOUND", "La orden de mantenimiento especificada no existe"));
 
         mockMvc.perform(put("/maintenance/{id}/status", ORDER_ID)
@@ -151,7 +151,7 @@ class OrderStatusControllerTest {
     @Test
     @DisplayName("Una transición inválida responde 409")
     void shouldReturn409OnInvalidTransition() throws Exception {
-        when(updateOrderStatusUseCase.updateStatus(any(), any()))
+        when(updateOrderStatusUseCase.updateStatus(any(), any(), any()))
                 .thenThrow(new InvalidStateTransitionException("Solo se puede completar una orden EN_PROCESO"));
 
         mockMvc.perform(put("/maintenance/{id}/status", ORDER_ID)
@@ -163,7 +163,7 @@ class OrderStatusControllerTest {
     @Test
     @DisplayName("Completar sin técnico asignado responde 422")
     void shouldReturn422WithoutTechnician() throws Exception {
-        when(updateOrderStatusUseCase.updateStatus(any(), any()))
+        when(updateOrderStatusUseCase.updateStatus(any(), any(), any()))
                 .thenThrow(new BusinessRuleException("TECHNICIAN_REQUIRED", "La orden no tiene un técnico asignado"));
 
         mockMvc.perform(put("/maintenance/{id}/status", ORDER_ID)

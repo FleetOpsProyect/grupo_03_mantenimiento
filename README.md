@@ -186,6 +186,40 @@ emisor del token, y toma los roles del claim `cognito:groups`:
 - Sin `COGNITO_ISSUER_URI` se usa el User Pool de FleetOps (`us-east-1_dQAlPTB23`, región `us-east-1`).
 - Para probar en local se usa un token real de un usuario de prueba del User Pool.
 
+#### Técnicos y Cognito
+
+Las credenciales de los técnicos viven en Cognito; la base de datos solo guarda sus datos de negocio.
+Cada usuario técnico de Cognito tiene el atributo `custom:technician_id` (solo lectura) con el `id` del
+técnico en esta base de datos. Alta de un técnico:
+
+1. Registrar el técnico con `POST /technicians` (rol `FLEET_ADMIN`) y guardar el `id` de la respuesta:
+
+   ```json
+   {"name": "Técnico Demo", "email": "tecnico.demo@fleetops.test", "phone_number": "3001234567"}
+   ```
+
+2. Crear el usuario en Cognito con ese `id` y agregarlo al grupo:
+
+   ```bash
+   aws cognito-idp admin-create-user --user-pool-id us-east-1_dQAlPTB23 \
+     --username tecnico.demo@fleetops.test \
+     --user-attributes Name=email,Value=tecnico.demo@fleetops.test Name=email_verified,Value=true \
+                       Name=custom:technician_id,Value=<id del técnico> \
+     --temporary-password '<contraseña temporal>' \
+     --message-action SUPPRESS
+
+   aws cognito-idp admin-add-user-to-group --user-pool-id us-east-1_dQAlPTB23 \
+     --username tecnico.demo@fleetops.test --group-name MAINTENANCE_TECHNICIAN
+   ```
+
+Con un token de técnico, el servicio toma su identidad de `custom:technician_id`:
+
+- `GET /maintenance/my_orders` lista solo sus órdenes; `technician_id` / `tecnico_id` se ignoran.
+- `PUT /maintenance/{id}/status` y `POST /maintenance/{id}/logs` responden `422 TECHNICIAN_NOT_ASSIGNED`
+  si la orden no está asignada a ese técnico. El autor del avance es siempre el técnico del token.
+- Un token de técnico sin `custom:technician_id` válido responde `403 TECHNICIAN_IDENTITY_MISSING`.
+- El atributo `custom:*` viaja en el **ID token** de Cognito; el access token no lo incluye.
+
 > [!WARNING]
 > El archivo `.env` contiene credenciales privadas, se encuentra protegido por `.gitignore` y **nunca** debe comitearse al repositorio.
 

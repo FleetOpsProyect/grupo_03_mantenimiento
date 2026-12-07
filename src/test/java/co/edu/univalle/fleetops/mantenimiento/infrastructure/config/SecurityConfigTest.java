@@ -13,6 +13,7 @@ import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.mapp
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.mapper.OrderDetailWebMapper;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.mapper.OrderQueryWebMapper;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.mapper.RuleWebMapper;
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.security.AuthenticatedTechnician;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -74,7 +75,8 @@ class SecurityConfigTest {
     private static JwtRequestPostProcessor tokenWithGroups(String... groups) {
         return jwt()
                 .jwt(token -> token.subject(UUID.randomUUID().toString())
-                        .claim(SecurityConfig.GROUPS_CLAIM, List.of(groups)))
+                        .claim(SecurityConfig.GROUPS_CLAIM, List.of(groups))
+                        .claim(AuthenticatedTechnician.TECHNICIAN_ID_CLAIM, UUID.randomUUID().toString()))
                 .authorities(SecurityConfig.cognitoGroupsAuthoritiesConverter());
     }
 

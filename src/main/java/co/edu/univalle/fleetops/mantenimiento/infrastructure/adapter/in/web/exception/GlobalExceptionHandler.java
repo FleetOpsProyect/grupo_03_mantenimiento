@@ -58,6 +58,13 @@ public class GlobalExceptionHandler {
                 ApiError.withErrors(VALIDATION_ERROR_CODE, ex.getMessage(), req.getRequestURI(), errors));
     }
 
+    @ExceptionHandler(MissingTechnicianIdentityException.class)
+    public ResponseEntity<ApiError> handleMissingTechnicianIdentity(MissingTechnicianIdentityException ex,
+                                                                    HttpServletRequest req) {
+        return build(HttpStatus.FORBIDDEN,
+                ApiError.of(MissingTechnicianIdentityException.CODE, ex.getMessage(), req.getRequestURI()));
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiError> handleUnreadable(HttpMessageNotReadableException ex, HttpServletRequest req) {
         // JSON mal formado o tipos incorrectos (p. ej. un vehicle_id que no es UUID)
