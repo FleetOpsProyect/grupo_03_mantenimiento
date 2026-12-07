@@ -29,9 +29,6 @@ public class TechnicianJpaEntity {
     @Column(name = "email", nullable = false, unique = true)
     private String email;
 
-    @Column(name = "password")
-    private String password;
-
     @Column(name = "name", nullable = false)
     private String name;
 
