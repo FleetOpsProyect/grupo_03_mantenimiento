@@ -167,7 +167,7 @@ SPRING_DATASOURCE_PASSWORD=<tu-contraseña-db>
 AWS_REGION=us-east-2
 AWS_ACCESS_KEY_ID=<tu-access-key-id>
 AWS_SECRET_ACCESS_KEY=<tu-secret-access-key>
-AWS_SNS_TOPIC_ARN=arn:aws:sns:us-east-2:<account-id>:fleetops-maintenance-events.fifo
+AWS_SNS_TOPIC_ARN=arn:aws:sns:us-east-2:<account-id>:fleetops-maintenance-events
 AWS_SQS_INCIDENT_QUEUE=fleetops-maintenance-incidents
 
 # Integración con Microservicio de Vehículos
@@ -185,7 +185,7 @@ emisor del token, y toma los roles del claim `cognito:groups`:
 
 | Grupo de Cognito | Rutas |
 |------------------|-------|
-| `FLEET_ADMIN` | `POST/GET /maintenance`, `PUT /maintenance/{id}/technician`, `/maintenance/rules`, `/technicians` |
+| `FLEET_ADMIN` | `POST/GET /maintenance`, `PUT /maintenance/{id}/technician`, `/maintenance/rules`, `POST /maintenance/inspections`, `/technicians` |
 | `MAINTENANCE_TECHNICIAN` | `GET /maintenance/my_orders`, `PUT /maintenance/{id}/status`, `POST /maintenance/{id}/logs` |
 | Ambos | `GET /maintenance/{id}` |
 
@@ -208,6 +208,13 @@ Los filtros se combinan entre sí; un valor inválido responde `400` indicando e
 `time_interval_days` son obligatorios; sin `routine_description` o `is_active` se conservan los valores
 actuales. El alcance y su objetivo (categoría o vehículo) no se editan. Umbrales fuera de rango
 responden `422`, y reactivar una regla cuando ya hay otra activa para el mismo alcance responde `409`.
+
+`POST /maintenance/inspections` (HU-02) ejecuta en el momento la inspección preventiva que el scheduler
+corre cada día (`SCHEDULER_CRON`, 02:00 por defecto): evalúa la flota activa de MS Vehículos contra las
+reglas y crea las órdenes de los vehículos que cumplen un umbral. No lleva cuerpo y responde `204` al
+terminar. Si ya hay una inspección en curso (manual o programada) responde `409 INSPECTION_IN_PROGRESS`,
+y si MS Vehículos no responde, `503`. Para usarlo desde el API Gateway hay que registrar la ruta y
+agregarla al catálogo del autorizador con el rol `FLEET_ADMIN`.
 
 #### Técnicos y Cognito
 
@@ -287,7 +294,7 @@ Una vez iniciado el microservicio, verifica los endpoints principales:
 
 Las rutas son solo en inglés (decisión #1 de `solution/decisiones_y_observaciones.md`); `estado` acepta también `IN_PROGRESS` / `COMPLETED`.
 
-Al completar, la orden y el evento `maintenance_completed_event` se guardan en la **misma transacción** (tabla `outbox_message`). El relay del outbox (`scheduler.outbox-relay.fixed-delay-ms`, 5 s por defecto) lo publica en el topic SNS FIFO con `MessageGroupId = vehicle_id`, `MessageDeduplicationId = event_id` y el atributo `event_type`; MS Vehículos lo consume para reactivar el vehículo. Si SNS falla, el mensaje se reintenta con backoff y queda `FAILED` tras 3 intentos. Con SNS deshabilitado (`AWS_SNS_ENABLED=false`) el relay no corre y los eventos quedan pendientes.
+Al completar, la orden y el evento `maintenance_completed_event` se guardan en la **misma transacción** (tabla `outbox_message`). El relay del outbox (`scheduler.outbox-relay.fixed-delay-ms`, 5 s por defecto) lo publica en el topic SNS estándar con el atributo `event_type` (los suscriptores filtran por él; si el topic fuera `.fifo`, también envía `MessageGroupId = vehicle_id` y `MessageDeduplicationId = event_id`); MS Vehículos lo consume para reactivar el vehículo. Si SNS falla, el mensaje se reintenta con backoff y queda `FAILED` tras 3 intentos. Con SNS deshabilitado (`AWS_SNS_ENABLED=false`) el relay no corre y los eventos quedan pendientes.
 
 ```json
 {
