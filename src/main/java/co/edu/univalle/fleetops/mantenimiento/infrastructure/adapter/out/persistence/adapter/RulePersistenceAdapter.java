@@ -7,6 +7,8 @@ import co.edu.univalle.fleetops.mantenimiento.domain.port.out.RuleRepositoryPort
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.out.persistence.entity.PreventiveRuleJpaEntity;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.out.persistence.mapper.PreventiveRulePersistenceMapper;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.out.persistence.repository.SpringDataPreventiveRuleRepository;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -86,5 +88,14 @@ public class RulePersistenceAdapter implements RuleRepositoryPort {
     @Override
     public List<MaintenanceRule> findAll() {
         return repository.findAll().stream().map(mapper::toDomain).collect(Collectors.toList());
+    }
+
+    @Override
+    public List<MaintenanceRule> findAll(RuleScope scope, Boolean isActive, int page, int size) {
+        int pageNumber = Math.max(0, page - 1);
+        int pageSize = Math.min(100, Math.max(1, size));
+        PageRequest pageRequest = PageRequest.of(pageNumber, pageSize, Sort.by(Sort.Direction.DESC, "createdAt"));
+        String scopeType = scope != null ? scope.name() : null;
+        return repository.findFiltered(scopeType, isActive, pageRequest).map(mapper::toDomain).getContent();
     }
 }

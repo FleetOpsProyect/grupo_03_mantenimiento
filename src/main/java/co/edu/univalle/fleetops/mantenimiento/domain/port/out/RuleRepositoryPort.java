@@ -19,4 +19,7 @@ public interface RuleRepositoryPort {
     Optional<MaintenanceRule> findApplicableRule(UUID vehicleId, VehicleCategory category);
 
     List<MaintenanceRule> findAll();
+
+    /** Page of rules, newest first. Null scope or isActive does not filter; page starts at 1. */
+    List<MaintenanceRule> findAll(RuleScope scope, Boolean isActive, int page, int size);
 }

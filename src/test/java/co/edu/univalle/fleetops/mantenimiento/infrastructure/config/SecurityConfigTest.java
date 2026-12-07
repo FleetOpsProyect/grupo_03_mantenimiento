@@ -4,7 +4,9 @@ import co.edu.univalle.fleetops.mantenimiento.domain.port.in.GetOrderDetailUseCa
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.QueryOrdersUseCase;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.RegisterManualOrderUseCase;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.RegisterProgressUseCase;
+import co.edu.univalle.fleetops.mantenimiento.domain.port.in.QueryRulesUseCase;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.RegisterRuleUseCase;
+import co.edu.univalle.fleetops.mantenimiento.domain.port.in.UpdateRuleUseCase;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.UpdateOrderStatusUseCase;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.RuleController;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.controller.OrderController;
@@ -71,6 +73,12 @@ class SecurityConfigTest {
 
     @MockitoBean
     private RegisterRuleUseCase registerRuleUseCase;
+
+    @MockitoBean
+    private QueryRulesUseCase queryRulesUseCase;
+
+    @MockitoBean
+    private UpdateRuleUseCase updateRuleUseCase;
 
     private static JwtRequestPostProcessor tokenWithGroups(String... groups) {
         return jwt()

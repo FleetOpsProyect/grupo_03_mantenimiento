@@ -8,7 +8,9 @@ import co.edu.univalle.fleetops.mantenimiento.domain.exception.ServiceUnavailabl
 import co.edu.univalle.fleetops.mantenimiento.domain.model.MaintenanceRule;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.RuleScope;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.VehicleCategory;
+import co.edu.univalle.fleetops.mantenimiento.domain.port.in.QueryRulesUseCase;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.RegisterRuleUseCase;
+import co.edu.univalle.fleetops.mantenimiento.domain.port.in.UpdateRuleUseCase;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.mapper.RuleWebMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -34,7 +36,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -56,6 +58,12 @@ class RuleControllerTest {
 
     @MockitoBean
     private RegisterRuleUseCase registerRuleUseCase;
+
+    @MockitoBean
+    private QueryRulesUseCase queryRulesUseCase;
+
+    @MockitoBean
+    private UpdateRuleUseCase updateRuleUseCase;
 
     private ResultActions postJson(String body) throws Exception {
         return mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(body));
@@ -217,7 +225,7 @@ class RuleControllerTest {
     @Test
     @DisplayName("405: método no soportado conserva su código HTTP")
     void shouldKeepSpringMvcStatusCodes() throws Exception {
-        mockMvc.perform(get(URL))
+        mockMvc.perform(delete(URL))
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(jsonPath("$.codigo").value("HTTP_405"));
     }

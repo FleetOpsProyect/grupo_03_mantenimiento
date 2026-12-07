@@ -3,11 +3,15 @@ package co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.map
 import co.edu.univalle.fleetops.mantenimiento.domain.model.MaintenanceRule;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.RuleScope;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.VehicleCategory;
+import co.edu.univalle.fleetops.mantenimiento.domain.port.in.UpdateRuleUseCase.RuleChanges;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.RegisterRuleRequest;
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.RulePageResponse;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.RuleResponse;
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.UpdateRuleRequest;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.exception.InvalidRequestException;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -28,6 +32,24 @@ public class RuleWebMapper {
                 .routineDescription(request.routineDescription())
                 .isActive(request.isActive())
                 .build();
+    }
+
+    /** Alcance usado como filtro de GET /maintenance/rules; null o vacío no filtra. */
+    public RuleScope toScopeFilter(String scopeType) {
+        return scopeType == null || scopeType.isBlank() ? null : parseScope(scopeType);
+    }
+
+    public RuleChanges toChanges(UpdateRuleRequest request) {
+        return new RuleChanges(
+                request.mileageIntervalKm(),
+                request.timeIntervalDays(),
+                request.routineDescription(),
+                request.isActive()
+        );
+    }
+
+    public RulePageResponse toPageResponse(List<MaintenanceRule> rules, int page, int size) {
+        return new RulePageResponse(rules.stream().map(this::toResponse).toList(), page, size);
     }
 
     public RuleResponse toResponse(MaintenanceRule rule) {
