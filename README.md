@@ -185,7 +185,7 @@ emisor del token, y toma los roles del claim `cognito:groups`:
 
 | Grupo de Cognito | Rutas |
 |------------------|-------|
-| `FLEET_ADMIN` | `POST/GET /maintenance`, `PUT /maintenance/{id}/technician`, `/maintenance/rules`, `/technicians` |
+| `FLEET_ADMIN` | `POST/GET /maintenance`, `PUT /maintenance/{id}/technician`, `/maintenance/rules`, `POST /maintenance/inspections`, `/technicians` |
 | `MAINTENANCE_TECHNICIAN` | `GET /maintenance/my_orders`, `PUT /maintenance/{id}/status`, `POST /maintenance/{id}/logs` |
 | Ambos | `GET /maintenance/{id}` |
 
@@ -208,6 +208,13 @@ Los filtros se combinan entre sí; un valor inválido responde `400` indicando e
 `time_interval_days` son obligatorios; sin `routine_description` o `is_active` se conservan los valores
 actuales. El alcance y su objetivo (categoría o vehículo) no se editan. Umbrales fuera de rango
 responden `422`, y reactivar una regla cuando ya hay otra activa para el mismo alcance responde `409`.
+
+`POST /maintenance/inspections` (HU-02) ejecuta en el momento la inspección preventiva que el scheduler
+corre cada día (`SCHEDULER_CRON`, 02:00 por defecto): evalúa la flota activa de MS Vehículos contra las
+reglas y crea las órdenes de los vehículos que cumplen un umbral. No lleva cuerpo y responde `204` al
+terminar. Si ya hay una inspección en curso (manual o programada) responde `409 INSPECTION_IN_PROGRESS`,
+y si MS Vehículos no responde, `503`. Para usarlo desde el API Gateway hay que registrar la ruta y
+agregarla al catálogo del autorizador con el rol `FLEET_ADMIN`.
 
 #### Técnicos y Cognito
 

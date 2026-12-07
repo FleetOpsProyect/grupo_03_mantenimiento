@@ -50,6 +50,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/maintenance/rules").hasRole(FLEET_ADMIN)
                         .requestMatchers(HttpMethod.GET, "/maintenance/rules").hasRole(FLEET_ADMIN)
                         .requestMatchers(HttpMethod.PUT, "/maintenance/rules/{id}").hasRole(FLEET_ADMIN)
+                        // Manual preventive inspection
+                        .requestMatchers(HttpMethod.POST, "/maintenance/inspections").hasRole(FLEET_ADMIN)
                         // Orders (specific paths before /maintenance/{id})
                         .requestMatchers(HttpMethod.GET, "/maintenance/my_orders").hasRole(MAINTENANCE_TECHNICIAN)
                         .requestMatchers(HttpMethod.POST, "/maintenance").hasRole(FLEET_ADMIN)
