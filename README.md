@@ -192,8 +192,14 @@ emisor del token, y toma los roles del claim `cognito:groups`:
 |----------|-----------------------|
 | `GET /maintenance` (HU-05) | `estado` (`PROGRAMADO_PENDIENTE`, `EN_PROCESO`, `COMPLETADO`), `tipo_mantenimiento` (`PREVENTIVO`, `CORRECTIVO`), `vehiculo_id`, `tecnico_id`, `page` (1), `size` (20, máximo 100) |
 | `GET /technicians` | `is_active` (`true` o `false`), `page` (1), `size` (20, máximo 100) |
+| `GET /maintenance/rules` (complemento de HU-01) | `scope_type` (`GLOBAL`, `CATEGORIA`, `VEHICULO`), `is_active`, `page` (1), `size` (20, máximo 100) |
 
 Los filtros se combinan entre sí; un valor inválido responde `400` indicando el campo.
+
+`PUT /maintenance/rules/{id}` (complemento de HU-01) edita una regla. `mileage_interval_km` y
+`time_interval_days` son obligatorios; sin `routine_description` o `is_active` se conservan los valores
+actuales. El alcance y su objetivo (categoría o vehículo) no se editan. Umbrales fuera de rango
+responden `422`, y reactivar una regla cuando ya hay otra activa para el mismo alcance responde `409`.
 
 #### Técnicos y Cognito
 
