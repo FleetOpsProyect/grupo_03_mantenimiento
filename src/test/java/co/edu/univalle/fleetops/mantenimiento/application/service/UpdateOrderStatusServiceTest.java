@@ -251,4 +251,40 @@ class UpdateOrderStatusServiceTest {
                 .isInstanceOf(InvalidStateTransitionException.class);
         verify(orderRepository, never()).save(any());
     }
+
+    @Test
+    @DisplayName("El técnico asignado puede cambiar el estado de su orden")
+    void shouldLetAssignedTechnicianUpdateStatus() {
+        givenOrder(MaintenanceStatus.SCHEDULED_PENDING, MaintenanceType.PREVENTIVE, technicianId, null);
+
+        MaintenanceOrder updated = service.updateStatus(orderId, MaintenanceStatus.IN_PROGRESS, technicianId);
+
+        assertThat(updated.getStatus()).isEqualTo(MaintenanceStatus.IN_PROGRESS);
+        verify(orderRepository).save(any());
+    }
+
+    @Test
+    @DisplayName("Un técnico que no está asignado a la orden no puede cambiar su estado (422)")
+    void shouldRejectStatusUpdateFromAnotherTechnician() {
+        givenOrder(MaintenanceStatus.IN_PROGRESS, MaintenanceType.PREVENTIVE, technicianId, null);
+
+        assertThatThrownBy(() -> service.updateStatus(orderId, MaintenanceStatus.COMPLETED, UUID.randomUUID()))
+                .isInstanceOf(BusinessRuleException.class)
+                .extracting("errorCode").isEqualTo("TECHNICIAN_NOT_ASSIGNED");
+
+        verify(orderRepository, never()).save(any());
+        verify(outboxRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Un técnico no puede iniciar una orden que no tiene técnico asignado (422)")
+    void shouldRejectStatusUpdateOnUnassignedOrder() {
+        givenOrder(MaintenanceStatus.SCHEDULED_PENDING, MaintenanceType.PREVENTIVE, null, null);
+
+        assertThatThrownBy(() -> service.updateStatus(orderId, MaintenanceStatus.IN_PROGRESS, technicianId))
+                .isInstanceOf(BusinessRuleException.class)
+                .extracting("errorCode").isEqualTo("TECHNICIAN_NOT_ASSIGNED");
+
+        verify(orderRepository, never()).save(any());
+    }
 }

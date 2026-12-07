@@ -1,7 +1,9 @@
 package co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.controller;
 
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.security.AuthenticatedTechnician;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.MaintenanceLog;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.RegisterProgressUseCase;
+import co.edu.univalle.fleetops.mantenimiento.domain.port.in.RegisterProgressUseCase.RegisterProgressCommand;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.LogResponse;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.RegisterLogRequest;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.mapper.LogWebMapper;
@@ -39,7 +41,13 @@ public class OrderLogController {
     public ResponseEntity<LogResponse> registerLog(@PathVariable("id") String id,
                                                    @Valid @RequestBody RegisterLogRequest request) {
         UUID orderId = UuidValidator.parseUuidV4(id, "id");
-        MaintenanceLog log = registerProgressUseCase.registerProgress(mapper.toCommand(orderId, request));
+        RegisterProgressCommand command = mapper.toCommand(orderId, request);
+        // The author is the technician in the token, never the tecnico_id sent in the body
+        RegisterProgressCommand authored = AuthenticatedTechnician.currentTechnicianId()
+                .map(tokenTechnicianId -> new RegisterProgressCommand(command.orderId(), tokenTechnicianId,
+                        command.logType(), command.notes(), command.costDelta(), command.attachments()))
+                .orElse(command);
+        MaintenanceLog log = registerProgressUseCase.registerProgress(authored);
         return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toResponse(log));
     }
 }
