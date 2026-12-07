@@ -11,6 +11,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -73,5 +74,14 @@ class ManageTechniciansServiceTest {
 
         assertEquals("TECHNICIAN_ALREADY_EXISTS", ex.getErrorCode());
         verify(technicianRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Lista los técnicos con el filtro de actividad y la paginación recibidos")
+    void shouldListTechnicians() {
+        List<Technician> technicians = List.of(Technician.builder().name("Técnico Demo").build());
+        when(technicianRepository.findAll(true, 2, 10)).thenReturn(technicians);
+
+        assertEquals(technicians, service.listTechnicians(true, 2, 10));
     }
 }
