@@ -2,6 +2,7 @@ package co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.map
 
 import co.edu.univalle.fleetops.mantenimiento.domain.model.MaintenanceOrder;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceStatus;
+import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceType;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.QueryOrdersUseCase.OrderFilter;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.in.QueryOrdersUseCase.PagedOrdersResult;
 import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.dto.OrderSummaryItem;
@@ -16,7 +17,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Valida parámetros de consulta para HU-07 (GET /maintenance/my_orders)
+ * Valida parámetros de consulta para HU-05 (GET /maintenance) y HU-07 (GET /maintenance/my_orders)
  * y traduce el resultado paginado del dominio al contrato HTTP en snake_case.
  */
 @Component
@@ -37,15 +38,55 @@ public class OrderQueryWebMapper {
                                         int size) {
         UUID parsedTechnicianId = resolveTechnicianId(technicianId, tecnicoId);
         MaintenanceStatus parsedStatus = resolveTechnicianStatus(status, estado);
+        validatePage(page, size);
 
+        return new OrderFilter(parsedStatus, null, null, parsedTechnicianId, page, size);
+    }
+
+    /**
+     * HU-05 (GET /maintenance): todos los filtros son opcionales y se combinan entre sí.
+     * Los valores de estado y tipo se aceptan en español o en inglés, sin importar mayúsculas.
+     */
+    public OrderFilter toOrdersFilter(String estado,
+                                      String tipoMantenimiento,
+                                      String vehiculoId,
+                                      String tecnicoId,
+                                      int page,
+                                      int size) {
+        MaintenanceStatus parsedStatus = estado == null ? null : parseStatus(estado);
+        MaintenanceType parsedType = tipoMantenimiento == null ? null : parseMaintenanceType(tipoMantenimiento);
+        UUID parsedVehicleId = vehiculoId == null ? null : UuidValidator.parseUuidV4(vehiculoId, "vehiculo_id");
+        UUID parsedTechnicianId = tecnicoId == null ? null : UuidValidator.parseUuidV4(tecnicoId, "tecnico_id");
+        validatePage(page, size);
+
+        return new OrderFilter(parsedStatus, parsedType, parsedVehicleId, parsedTechnicianId, page, size);
+    }
+
+    private static void validatePage(int page, int size) {
         if (page < 1) {
             throw new InvalidRequestException("page", "RANGO_INVALIDO", INVALID_REQUEST_MESSAGE);
         }
         if (size < 1 || size > 100) {
             throw new InvalidRequestException("size", "RANGO_INVALIDO", INVALID_REQUEST_MESSAGE);
         }
+    }
 
-        return new OrderFilter(parsedStatus, null, null, parsedTechnicianId, page, size);
+    private static MaintenanceStatus parseStatus(String value) {
+        return switch (value.trim().toUpperCase(Locale.ROOT)) {
+            case "PROGRAMADO_PENDIENTE", "SCHEDULED_PENDING" -> MaintenanceStatus.SCHEDULED_PENDING;
+            case "EN_PROCESO", "IN_PROGRESS" -> MaintenanceStatus.IN_PROGRESS;
+            case "COMPLETADO", "COMPLETED" -> MaintenanceStatus.COMPLETED;
+            default -> throw new InvalidRequestException("estado", "VALOR_NO_PERMITIDO", INVALID_REQUEST_MESSAGE);
+        };
+    }
+
+    private static MaintenanceType parseMaintenanceType(String value) {
+        return switch (value.trim().toUpperCase(Locale.ROOT)) {
+            case "PREVENTIVO", "PREVENTIVE" -> MaintenanceType.PREVENTIVE;
+            case "CORRECTIVO", "CORRECTIVE" -> MaintenanceType.CORRECTIVE;
+            default -> throw new InvalidRequestException("tipo_mantenimiento", "VALOR_NO_PERMITIDO",
+                    INVALID_REQUEST_MESSAGE);
+        };
     }
 
     public PagedOrdersResponse toPagedResponse(PagedOrdersResult result) {

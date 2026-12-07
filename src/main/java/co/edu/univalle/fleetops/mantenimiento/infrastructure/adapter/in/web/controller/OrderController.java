@@ -89,6 +89,25 @@ public class OrderController {
         return ResponseEntity.ok(orderQueryWebMapper.toPagedResponse(result));
     }
 
+    @GetMapping("/maintenance")
+    @Operation(summary = "Consultar órdenes de mantenimiento con filtros dinámicos (HU-05)",
+            description = "Consulta paginada de todas las órdenes, ordenadas de la más reciente a la más antigua. "
+                    + "Filtros opcionales y combinables: estado (PROGRAMADO_PENDIENTE, EN_PROCESO o COMPLETADO), "
+                    + "tipo_mantenimiento (PREVENTIVO o CORRECTIVO), vehiculo_id y tecnico_id. "
+                    + "Incluye un bloque resumen por estado y tipo.")
+    public ResponseEntity<PagedOrdersResponse> searchOrders(
+            @RequestParam(name = "estado", required = false) String estado,
+            @RequestParam(name = "tipo_mantenimiento", required = false) String tipoMantenimiento,
+            @RequestParam(name = "vehiculo_id", required = false) String vehiculoId,
+            @RequestParam(name = "tecnico_id", required = false) String tecnicoId,
+            @RequestParam(name = "page", defaultValue = "1") int page,
+            @RequestParam(name = "size", defaultValue = "20") int size) {
+        OrderFilter filter = orderQueryWebMapper.toOrdersFilter(
+                estado, tipoMantenimiento, vehiculoId, tecnicoId, page, size);
+        PagedOrdersResult result = queryOrdersUseCase.queryOrders(filter);
+        return ResponseEntity.ok(orderQueryWebMapper.toPagedResponse(result));
+    }
+
     @GetMapping("/maintenance/{id}")
     @Operation(summary = "Consultar el detalle completo de una orden de mantenimiento (HU-06)",
             description = "Retorna la orden con sus intervenciones de bitácora y adjuntos en orden cronológico. "
