@@ -141,6 +141,7 @@ public class ExecutePreventiveInspectionService implements ExecutePreventiveInsp
         MaintenanceOrder order = MaintenanceOrder.builder()
                 .id(UUID.randomUUID())
                 .vehicleId(vehicle.id())
+                .vehiclePlate(vehicle.plate())
                 .maintenanceType(MaintenanceType.PREVENTIVE)
                 .status(MaintenanceStatus.SCHEDULED_PENDING)
                 .origin(MaintenanceOrigin.SCHEDULER)

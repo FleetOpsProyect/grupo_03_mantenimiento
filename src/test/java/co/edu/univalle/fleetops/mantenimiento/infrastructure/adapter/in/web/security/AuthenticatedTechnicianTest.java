@@ -24,6 +24,7 @@ class AuthenticatedTechnicianTest {
     @AfterEach
     void clearContext() {
         SecurityContextHolder.clearContext();
+        AuthenticatedTechnician.useFallbackTechnician(null);
     }
 
     private static void authenticate(String role, String technicianIdClaim) {
@@ -77,5 +78,44 @@ class AuthenticatedTechnicianTest {
                 "user", "n/a", List.of(new SimpleGrantedAuthority(TECHNICIAN_ROLE))));
 
         assertThat(AuthenticatedTechnician.currentTechnicianId()).isEqualTo(Optional.empty());
+    }
+
+    @Test
+    @DisplayName("With a fallback technician configured, a token without the claim acts as that technician")
+    void shouldUseFallbackTechnicianWhenClaimIsMissing() {
+        UUID fallback = UUID.randomUUID();
+        AuthenticatedTechnician.useFallbackTechnician(fallback);
+        authenticate(TECHNICIAN_ROLE, null);
+
+        assertThat(AuthenticatedTechnician.currentTechnicianId()).contains(fallback);
+    }
+
+    @Test
+    @DisplayName("The claim wins over the fallback technician")
+    void shouldPreferClaimOverFallback() {
+        UUID technicianId = UUID.randomUUID();
+        AuthenticatedTechnician.useFallbackTechnician(UUID.randomUUID());
+        authenticate(TECHNICIAN_ROLE, technicianId.toString());
+
+        assertThat(AuthenticatedTechnician.currentTechnicianId()).contains(technicianId);
+    }
+
+    @Test
+    @DisplayName("A malformed claim is still rejected with a fallback configured")
+    void shouldRejectInvalidClaimEvenWithFallback() {
+        AuthenticatedTechnician.useFallbackTechnician(UUID.randomUUID());
+        authenticate(TECHNICIAN_ROLE, "not-a-uuid");
+
+        assertThatThrownBy(AuthenticatedTechnician::currentTechnicianId)
+                .isInstanceOf(MissingTechnicianIdentityException.class);
+    }
+
+    @Test
+    @DisplayName("The fallback never applies to users that are not technicians")
+    void shouldNotApplyFallbackToOtherRoles() {
+        AuthenticatedTechnician.useFallbackTechnician(UUID.randomUUID());
+        authenticate("ROLE_FLEET_ADMIN", null);
+
+        assertThat(AuthenticatedTechnician.currentTechnicianId()).isEmpty();
     }
 }

@@ -13,6 +13,7 @@ import java.util.UUID;
 /**
  * Event published when a maintenance order is completed (HU-08). The Vehicles service consumes it
  * to set the vehicle back to ACTIVE. Field names follow the contract agreed with that team.
+ * The plate is optional: it is omitted for orders created before it was stored.
  */
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record MaintenanceCompletedEvent(
@@ -32,6 +33,7 @@ public record MaintenanceCompletedEvent(
     public record Data(
             UUID maintenanceId,
             UUID vehicleId,
+            String plate,
             String maintenanceType,
             UUID incidentId,
             String completedAt
@@ -49,6 +51,7 @@ public record MaintenanceCompletedEvent(
         Data data = new Data(
                 order.getId(),
                 order.getVehicleId(),
+                order.getVehiclePlate(),
                 corrective ? "CORRECTIVO" : "PREVENTIVO",
                 corrective ? order.getIncidentId() : null,
                 order.getCompletedAt().atZone(BOGOTA_ZONE).toInstant().toString()

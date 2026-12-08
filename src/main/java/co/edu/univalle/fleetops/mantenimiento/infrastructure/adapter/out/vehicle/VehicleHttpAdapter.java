@@ -158,7 +158,7 @@ public class VehicleHttpAdapter implements VehicleServiceClientPort {
 
     private static VehicleSummary toSummary(VehicleDto dto, UUID id) {
         Integer mileage = dto.odometerKm() != null ? dto.odometerKm().intValue() : null;
-        return new VehicleSummary(id, mileage, dto.status(), parseCategory(dto.vehicleType()));
+        return new VehicleSummary(id, mileage, dto.status(), parseCategory(dto.vehicleType()), dto.plate());
     }
 
     private static Optional<UUID> parseId(String raw) {
@@ -217,6 +217,7 @@ public class VehicleHttpAdapter implements VehicleServiceClientPort {
             @JsonAlias("estado") String status,
             @JsonAlias("tipo") String vehicleType,
             @JsonAlias("kilometraje_actual") Double odometerKm,
+            @JsonAlias({"license_plate", "placa"}) String plate,
             Boolean deleted
     ) {
         /** MS Vehículos devuelve los vehículos dados de baja con deleted=true (y estado DELETED). */

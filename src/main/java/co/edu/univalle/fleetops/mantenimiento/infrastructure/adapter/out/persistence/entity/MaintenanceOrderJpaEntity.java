@@ -35,6 +35,9 @@ public class MaintenanceOrderJpaEntity {
     @Column(name = "vehicle_id", nullable = false)
     private UUID vehicleId;
 
+    @Column(name = "vehicle_plate", length = 20)
+    private String vehiclePlate;
+
     @Column(name = "technician_id")
     private UUID technicianId;
 

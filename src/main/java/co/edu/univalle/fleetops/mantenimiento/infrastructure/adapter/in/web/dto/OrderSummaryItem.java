@@ -14,6 +14,7 @@ import java.util.UUID;
 public record OrderSummaryItem(
         UUID id,
         UUID vehicleId,
+        String vehiclePlate,
         UUID technicianId,
         UUID incidentId,
         String maintenanceType,

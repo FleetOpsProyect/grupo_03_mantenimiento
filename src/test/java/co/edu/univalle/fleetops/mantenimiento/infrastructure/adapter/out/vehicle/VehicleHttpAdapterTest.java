@@ -51,7 +51,7 @@ class VehicleHttpAdapterTest {
     }
 
     private static String vehicleJson(Object id, String vehicleType, double odometerKm) {
-        return "{\"vehicle_id\":\"" + id + "\",\"license_plate\":\"ABC123\",\"vehicle_type\":\"" + vehicleType + "\","
+        return "{\"vehicle_id\":\"" + id + "\",\"plate\":\"ABC123\",\"vehicle_type\":\"" + vehicleType + "\","
                 + "\"status\":\"ACTIVE\",\"odometer_km\":" + odometerKm + "}";
     }
 
@@ -70,6 +70,7 @@ class VehicleHttpAdapterTest {
         assertEquals("ACTIVE", result.get().status());
         assertTrue(result.get().isActive());
         assertEquals(VehicleCategory.CAMIONETA, result.get().category());
+        assertEquals("ABC123", result.get().plate());
         server.verify();
     }
 

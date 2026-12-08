@@ -365,4 +365,28 @@ class ExecutePreventiveInspectionServiceTest {
 
         verify(vehicleClient, times(2)).getActiveVehicles();
     }
+
+    @Test
+    @DisplayName("La orden preventiva guarda la placa del vehículo evaluado")
+    void shouldStoreVehiclePlateOnPreventiveOrder() {
+        VehicleSummary vehicle = new VehicleSummary(UUID.randomUUID(), 18000, "ACTIVO", VehicleCategory.AUTOMOVIL, "MNO456");
+        MaintenanceRule rule = createRule(10000, 180);
+        MaintenanceOrder previousOrder = MaintenanceOrder.builder()
+                .currentMileage(5000)
+                .completedAt(FIXED_NOW.minusDays(30))
+                .build();
+
+        when(vehicleClient.getActiveVehicles()).thenReturn(List.of(vehicle));
+        when(orderRepository.findActiveOrderByVehicleId(vehicle.id())).thenReturn(Optional.empty());
+        when(ruleRepository.findApplicableRule(vehicle.id(), VehicleCategory.AUTOMOVIL)).thenReturn(Optional.of(rule));
+        when(orderRepository.findLatestCompletedOrderByVehicleId(vehicle.id())).thenReturn(Optional.of(previousOrder));
+        when(orderRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(vehicleClient.updateVehicleStatus(eq(vehicle.id()), any(), any())).thenReturn(true);
+
+        service.executeInspection();
+
+        ArgumentCaptor<MaintenanceOrder> orderCaptor = ArgumentCaptor.forClass(MaintenanceOrder.class);
+        verify(orderRepository).save(orderCaptor.capture());
+        assertEquals("MNO456", orderCaptor.getValue().getVehiclePlate());
+    }
 }
