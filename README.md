@@ -250,6 +250,13 @@ Con un token de técnico, el servicio toma su identidad de `custom:technician_id
 - Un token de técnico sin `custom:technician_id` válido responde `403 TECHNICIAN_IDENTITY_MISSING`.
 - El atributo `custom:*` viaja en el **ID token** de Cognito; el access token no lo incluye.
 
+> [!CAUTION]
+> **Solo para pruebas:** `DEV_FALLBACK_TECHNICIAN_ID=<id de un técnico registrado>` hace que un técnico cuyo
+> token no trae `custom:technician_id` actúe como ese técnico, en lugar de recibir `403`. Mientras esté
+> definida, **todos** los técnicos sin el atributo actúan como ese mismo técnico (el servicio lo advierte en
+> el log al arrancar). El atributo del token siempre tiene prioridad, un valor que no sea UUID impide
+> arrancar y la variable vacía (valor por defecto) lo desactiva. Quitarla en cuanto Cognito asigne el atributo.
+
 > [!WARNING]
 > El archivo `.env` contiene credenciales privadas, se encuentra protegido por `.gitignore` y **nunca** debe comitearse al repositorio.
 

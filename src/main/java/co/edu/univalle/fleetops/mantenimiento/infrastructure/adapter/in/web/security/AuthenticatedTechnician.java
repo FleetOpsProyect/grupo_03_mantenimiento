@@ -15,6 +15,9 @@ import java.util.UUID;
  * <p>Cada usuario técnico de Cognito guarda en el atributo {@code custom:technician_id} el id del técnico
  * en esta base de datos. El atributo es de solo lectura para el usuario, así que el valor es confiable
  * una vez validada la firma del token.
+ *
+ * <p>Solo para pruebas: si se configura un técnico de respaldo ({@code DEV_FALLBACK_TECHNICIAN_ID}),
+ * un técnico cuyo token no trae el atributo actúa como ese técnico. Ver {@code TechnicianFallbackConfig}.
  */
 public final class AuthenticatedTechnician {
 
@@ -22,7 +25,14 @@ public final class AuthenticatedTechnician {
 
     private static final String TECHNICIAN_ROLE = "ROLE_" + SecurityConfig.MAINTENANCE_TECHNICIAN;
 
+    private static volatile UUID fallbackTechnicianId;
+
     private AuthenticatedTechnician() {
+    }
+
+    /** Configures (or with {@code null} disables) the test-only fallback technician. */
+    public static void useFallbackTechnician(UUID technicianId) {
+        fallbackTechnicianId = technicianId;
     }
 
     /**
@@ -37,6 +47,9 @@ public final class AuthenticatedTechnician {
         }
 
         String claim = jwt.getClaimAsString(TECHNICIAN_ID_CLAIM);
+        if ((claim == null || claim.isBlank()) && fallbackTechnicianId != null) {
+            return Optional.of(fallbackTechnicianId);
+        }
         if (claim == null || claim.isBlank()) {
             throw new MissingTechnicianIdentityException(
                     "El usuario no tiene un técnico asociado (atributo custom:technician_id)");
