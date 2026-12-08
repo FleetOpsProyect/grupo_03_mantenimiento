@@ -1,5 +1,8 @@
 package co.edu.univalle.fleetops.mantenimiento.infrastructure.config;
 
+import co.edu.univalle.fleetops.mantenimiento.domain.port.in.RecordAccessAuditUseCase;
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.in.web.filter.AccessAuditFilter;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
@@ -12,6 +15,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 
 import java.util.Collection;
@@ -26,6 +30,9 @@ import java.util.Collection;
  *
  * <p>The route-to-role rules mirror the API Gateway authorizer map, so both layers enforce the
  * same contract.
+ *
+ * <p>Critical actions are audited by {@link AccessAuditFilter}, placed right after the JWT is
+ * authenticated so requests rejected by authorization are recorded too.
  */
 @Configuration
 @EnableWebSecurity
@@ -39,7 +46,9 @@ public class SecurityConfig {
     private static final String ORDER_BY_ID = "/maintenance/{id}";
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   ObjectProvider<RecordAccessAuditUseCase> recordAccessAudit)
+            throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -65,6 +74,9 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+        // Absent only in slice tests that do not provide it.
+        recordAccessAudit.ifAvailable(useCase ->
+                http.addFilterAfter(new AccessAuditFilter(useCase), BearerTokenAuthenticationFilter.class));
         return http.build();
     }
 

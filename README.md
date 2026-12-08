@@ -316,6 +316,28 @@ Al completar, la orden y el evento `maintenance_completed_event` se guardan en l
 
 `incident_id` solo aparece en órdenes correctivas originadas por un incidente.
 
+### Auditoría de acciones críticas
+
+Cada acción que modifica datos queda registrada en la tabla `access_audit_log` (las consultas `GET` no se auditan):
+
+| Método y ruta | `action` |
+|---|---|
+| `POST /maintenance` | `CREATE_MANUAL_ORDER` |
+| `PUT /maintenance/{id}/status` | `UPDATE_ORDER_STATUS` |
+| `PUT /maintenance/{id}/technician` | `ASSIGN_TECHNICIAN` |
+| `POST /maintenance/{id}/logs` | `ADD_ORDER_LOG` |
+| `POST /maintenance/inspections` | `RUN_PREVENTIVE_INSPECTION` |
+| `POST /maintenance/rules` | `CREATE_PREVENTIVE_RULE` |
+| `PUT /maintenance/rules/{id}` | `UPDATE_PREVENTIVE_RULE` |
+| `POST /technicians` | `REGISTER_TECHNICIAN` |
+
+Cada registro guarda el actor (`actor_type` = rol; `actor_id` = `custom:technician_id` para técnicos o el `sub` de Cognito para el resto; `actor_email`), la ruta, el método, la IP del cliente (primer valor de `X-Forwarded-For`), el User-Agent, el resultado (`SUCCESS`, `DENIED` para 401/403, `FAILURE` para otros errores) y `details` con el código HTTP. Los intentos rechazados por autorización también quedan registrados. Nunca se guarda el cuerpo de la petición, y si la auditoría falla la respuesta al cliente no cambia.
+
+```sql
+SELECT created_at, actor_type, actor_email, action, resource_accessed, status_result, details
+FROM access_audit_log ORDER BY created_at DESC LIMIT 20;
+```
+
 ## Comandos útiles
 
 ### Backend (Gradle)
