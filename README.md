@@ -304,12 +304,15 @@ Al completar, la orden y el evento `maintenance_completed_event` se guardan en l
   "data": {
     "maintenance_id": "4f9a...",
     "vehicle_id": "018f...",
+    "plate": "ABC123",
     "maintenance_type": "CORRECTIVO",
     "incident_id": "4b6c...",
     "completed_at": "2026-12-01T20:00:00Z"
   }
 }
 ```
+
+`plate` es la placa que devolvió MS Vehículos al crear la orden (se guarda en `maintenance_order.vehicle_plate`). Es opcional: no aparece en órdenes creadas antes de guardarla ni si Vehículos no respondió al crear una orden correctiva por incidente.
 
 `incident_id` solo aparece en órdenes correctivas originadas por un incidente.
 

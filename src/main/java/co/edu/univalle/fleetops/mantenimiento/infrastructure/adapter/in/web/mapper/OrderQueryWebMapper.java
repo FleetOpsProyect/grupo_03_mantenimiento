@@ -148,6 +148,7 @@ public class OrderQueryWebMapper {
         return new OrderSummaryItem(
                 order.getId(),
                 order.getVehicleId(),
+                order.getVehiclePlate(),
                 order.getTechnicianId(),
                 order.getIncidentId(),
                 order.getMaintenanceType() != null ? order.getMaintenanceType().name() : null,

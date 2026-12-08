@@ -33,6 +33,7 @@ public class OrderDetailWebMapper {
         return new OrderDetailResponse(
                 order.getId(),
                 order.getVehicleId(),
+                order.getVehiclePlate(),
                 order.getTechnicianId(),
                 order.getIncidentId(),
                 order.getMaintenanceType() != null ? order.getMaintenanceType().name() : null,

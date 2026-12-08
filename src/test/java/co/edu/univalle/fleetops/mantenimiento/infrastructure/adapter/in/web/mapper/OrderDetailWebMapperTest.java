@@ -100,6 +100,7 @@ class OrderDetailWebMapperTest {
         MaintenanceOrder order = MaintenanceOrder.builder()
                 .id(orderId)
                 .vehicleId(vehicleId)
+                .vehiclePlate("ABC123")
                 .technicianId(technicianId)
                 .incidentId(incidentId)
                 .maintenanceType(MaintenanceType.CORRECTIVE)
@@ -123,6 +124,7 @@ class OrderDetailWebMapperTest {
         assertNotNull(response);
         assertEquals(orderId, response.id());
         assertEquals(vehicleId, response.vehicleId());
+        assertEquals("ABC123", response.vehiclePlate());
         assertEquals(technicianId, response.technicianId());
         assertEquals(incidentId, response.incidentId());
         assertEquals("CORRECTIVE", response.maintenanceType());

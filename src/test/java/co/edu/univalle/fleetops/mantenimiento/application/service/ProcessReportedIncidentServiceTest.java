@@ -1,6 +1,7 @@
 package co.edu.univalle.fleetops.mantenimiento.application.service;
 
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.BusinessRuleException;
+import co.edu.univalle.fleetops.mantenimiento.domain.exception.ServiceUnavailableException;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.MaintenanceOrder;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.OutboxMessage;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceOrigin;
@@ -23,9 +24,11 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.Duration;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeout;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -221,5 +224,41 @@ class ProcessReportedIncidentServiceTest {
                 service.processIncident(validId, null, "Detalle", "CHOQUE")
         );
         assertEquals("MISSING_VEHICLE_ID", missingVehicle.getErrorCode());
+    }
+
+    @Test
+    @DisplayName("Guarda en la orden correctiva la placa que devuelve el servicio de vehículos")
+    void shouldStoreVehiclePlateOnCorrectiveOrder() {
+        UUID incidentId = UUID.randomUUID();
+        UUID vehicleId = UUID.randomUUID();
+        when(orderRepositoryPort.existsByIncidentId(incidentId)).thenReturn(false);
+        when(vehicleServiceClientPort.getVehicleById(vehicleId)).thenReturn(Optional.of(
+                new VehicleServiceClientPort.VehicleSummary(vehicleId, 50000, "ACTIVE", null, "JKL321")));
+        when(orderRepositoryPort.save(any(MaintenanceOrder.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(vehicleServiceClientPort.updateVehicleStatus(any(), any(), any())).thenReturn(true);
+
+        service.processIncident(incidentId, vehicleId, "Falla en el sistema de frenos", "FALLA_MECANICA");
+
+        ArgumentCaptor<MaintenanceOrder> orderCaptor = ArgumentCaptor.forClass(MaintenanceOrder.class);
+        verify(orderRepositoryPort).save(orderCaptor.capture());
+        assertEquals("JKL321", orderCaptor.getValue().getVehiclePlate());
+    }
+
+    @Test
+    @DisplayName("Crea la orden correctiva sin placa si el servicio de vehículos no responde")
+    void shouldCreateCorrectiveOrderWithoutPlateWhenVehiclesIsUnavailable() {
+        UUID incidentId = UUID.randomUUID();
+        UUID vehicleId = UUID.randomUUID();
+        when(orderRepositoryPort.existsByIncidentId(incidentId)).thenReturn(false);
+        when(vehicleServiceClientPort.getVehicleById(vehicleId))
+                .thenThrow(new ServiceUnavailableException("VEHICLE_SERVICE_UNAVAILABLE", "caído"));
+        when(orderRepositoryPort.save(any(MaintenanceOrder.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(vehicleServiceClientPort.updateVehicleStatus(any(), any(), any())).thenReturn(true);
+
+        service.processIncident(incidentId, vehicleId, "Falla en el sistema de frenos", "FALLA_MECANICA");
+
+        ArgumentCaptor<MaintenanceOrder> orderCaptor = ArgumentCaptor.forClass(MaintenanceOrder.class);
+        verify(orderRepositoryPort).save(orderCaptor.capture());
+        assertNull(orderCaptor.getValue().getVehiclePlate());
     }
 }

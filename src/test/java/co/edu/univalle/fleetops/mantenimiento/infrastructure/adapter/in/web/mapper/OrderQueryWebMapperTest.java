@@ -147,6 +147,7 @@ class OrderQueryWebMapperTest {
         MaintenanceOrder order = MaintenanceOrder.builder()
                 .id(orderId)
                 .vehicleId(vehicleId)
+                .vehiclePlate("ABC123")
                 .technicianId(techId)
                 .maintenanceType(MaintenanceType.PREVENTIVE)
                 .status(MaintenanceStatus.IN_PROGRESS)
@@ -164,6 +165,7 @@ class OrderQueryWebMapperTest {
 
         assertEquals(1, mapped.contenido().size());
         assertEquals(orderId, mapped.contenido().get(0).id());
+        assertEquals("ABC123", mapped.contenido().get(0).vehiclePlate());
         assertEquals("PREVENTIVE", mapped.contenido().get(0).maintenanceType());
         assertEquals("IN_PROGRESS", mapped.contenido().get(0).status());
         assertEquals("SCHEDULER", mapped.contenido().get(0).origin());

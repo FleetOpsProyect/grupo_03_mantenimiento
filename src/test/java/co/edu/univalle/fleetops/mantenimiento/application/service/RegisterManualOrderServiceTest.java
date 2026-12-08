@@ -145,4 +145,29 @@ class RegisterManualOrderServiceTest {
 
         verify(vehicleServiceClientPort, never()).getVehicleById(any());
     }
+
+    @Test
+    @DisplayName("Guarda en la orden manual la placa que devuelve el servicio de vehículos")
+    void shouldStoreVehiclePlateOnManualOrder() {
+        UUID vehicleId = UUID.randomUUID();
+        MaintenanceOrder inputOrder = MaintenanceOrder.builder()
+                .vehicleId(vehicleId)
+                .maintenanceType(MaintenanceType.CORRECTIVE)
+                .description("Cambio de pastillas de freno")
+                .assignedWorkshop("Taller Norte")
+                .build();
+
+        when(vehicleServiceClientPort.getVehicleById(vehicleId)).thenReturn(Optional.of(
+                new VehicleServiceClientPort.VehicleSummary(vehicleId, 30000, "ACTIVE", VehicleCategory.AUTOMOVIL, "XYZ987")));
+        when(orderRepositoryPort.save(any(MaintenanceOrder.class))).thenAnswer(invocation -> {
+            MaintenanceOrder saved = invocation.getArgument(0);
+            saved.setId(UUID.randomUUID());
+            return saved;
+        });
+        when(vehicleServiceClientPort.updateVehicleStatus(eq(vehicleId), any(UUID.class), eq("EN_MANTENIMIENTO"))).thenReturn(true);
+
+        MaintenanceOrder result = service.registerManualOrder(inputOrder);
+
+        assertThat(result.getVehiclePlate()).isEqualTo("XYZ987");
+    }
 }

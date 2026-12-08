@@ -12,8 +12,13 @@ public interface VehicleServiceClientPort {
             UUID id,
             Integer mileage,
             String status,
-            VehicleCategory category
+            VehicleCategory category,
+            String plate
     ) {
+        public VehicleSummary(UUID id, Integer mileage, String status, VehicleCategory category) {
+            this(id, mileage, status, category, null);
+        }
+
         public boolean isActive() {
             return "ACTIVE".equalsIgnoreCase(status) || "ACTIVO".equalsIgnoreCase(status);
         }
