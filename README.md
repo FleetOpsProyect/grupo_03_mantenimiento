@@ -250,6 +250,13 @@ Con un token de técnico, el servicio toma su identidad de `custom:technician_id
 - Un token de técnico sin `custom:technician_id` válido responde `403 TECHNICIAN_IDENTITY_MISSING`.
 - El atributo `custom:*` viaja en el **ID token** de Cognito; el access token no lo incluye.
 
+> [!CAUTION]
+> **Solo para pruebas:** `DEV_FALLBACK_TECHNICIAN_ID=<id de un técnico registrado>` hace que un técnico cuyo
+> token no trae `custom:technician_id` actúe como ese técnico, en lugar de recibir `403`. Mientras esté
+> definida, **todos** los técnicos sin el atributo actúan como ese mismo técnico (el servicio lo advierte en
+> el log al arrancar). El atributo del token siempre tiene prioridad, un valor que no sea UUID impide
+> arrancar y la variable vacía (valor por defecto) lo desactiva. Quitarla en cuanto Cognito asigne el atributo.
+
 > [!WARNING]
 > El archivo `.env` contiene credenciales privadas, se encuentra protegido por `.gitignore` y **nunca** debe comitearse al repositorio.
 
@@ -304,6 +311,7 @@ Al completar, la orden y el evento `maintenance_completed_event` se guardan en l
   "data": {
     "maintenance_id": "4f9a...",
     "vehicle_id": "018f...",
+    "plate": "ABC123",
     "maintenance_type": "CORRECTIVO",
     "incident_id": "4b6c...",
     "completed_at": "2026-12-01T20:00:00Z"
@@ -311,7 +319,31 @@ Al completar, la orden y el evento `maintenance_completed_event` se guardan en l
 }
 ```
 
+`plate` es la placa que devolvió MS Vehículos al crear la orden (se guarda en `maintenance_order.vehicle_plate`). Es opcional: no aparece en órdenes creadas antes de guardarla ni si Vehículos no respondió al crear una orden correctiva por incidente.
+
 `incident_id` solo aparece en órdenes correctivas originadas por un incidente.
+
+### Auditoría de acciones críticas
+
+Cada acción que modifica datos queda registrada en la tabla `access_audit_log` (las consultas `GET` no se auditan):
+
+| Método y ruta | `action` |
+|---|---|
+| `POST /maintenance` | `CREATE_MANUAL_ORDER` |
+| `PUT /maintenance/{id}/status` | `UPDATE_ORDER_STATUS` |
+| `PUT /maintenance/{id}/technician` | `ASSIGN_TECHNICIAN` |
+| `POST /maintenance/{id}/logs` | `ADD_ORDER_LOG` |
+| `POST /maintenance/inspections` | `RUN_PREVENTIVE_INSPECTION` |
+| `POST /maintenance/rules` | `CREATE_PREVENTIVE_RULE` |
+| `PUT /maintenance/rules/{id}` | `UPDATE_PREVENTIVE_RULE` |
+| `POST /technicians` | `REGISTER_TECHNICIAN` |
+
+Cada registro guarda el actor (`actor_type` = rol; `actor_id` = `custom:technician_id` para técnicos o el `sub` de Cognito para el resto; `actor_email`), la ruta, el método, la IP del cliente (primer valor de `X-Forwarded-For`), el User-Agent, el resultado (`SUCCESS`, `DENIED` para 401/403, `FAILURE` para otros errores) y `details` con el código HTTP. Los intentos rechazados por autorización también quedan registrados. Nunca se guarda el cuerpo de la petición, y si la auditoría falla la respuesta al cliente no cambia.
+
+```sql
+SELECT created_at, actor_type, actor_email, action, resource_accessed, status_result, details
+FROM access_audit_log ORDER BY created_at DESC LIMIT 20;
+```
 
 ## Comandos útiles
 

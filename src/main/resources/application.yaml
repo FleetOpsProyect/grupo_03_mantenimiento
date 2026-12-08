@@ -84,6 +84,12 @@ services:
       timeout-ms: 2000
       cache-ttl-ms: 30000
 
+# SOLO PRUEBAS: técnico con el que actúan los tokens de técnico sin custom:technician_id.
+# Vacío (por defecto) = desactivado. Ver README, sección Técnicos y Cognito.
+fleetops:
+  security:
+    dev-fallback-technician-id: ${DEV_FALLBACK_TECHNICIAN_ID:}
+
 # ====================================================================
 # Tareas Programadas (Scheduler)
 # ====================================================================

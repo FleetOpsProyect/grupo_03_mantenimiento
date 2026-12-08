@@ -30,6 +30,8 @@ public class MaintenanceOrder {
 
     private UUID id;
     private UUID vehicleId;
+    /** Plate snapshot taken from the Vehicles service when the order is created; null for older orders. */
+    private String vehiclePlate;
     private UUID technicianId;
     private UUID incidentId;
     private MaintenanceType maintenanceType;

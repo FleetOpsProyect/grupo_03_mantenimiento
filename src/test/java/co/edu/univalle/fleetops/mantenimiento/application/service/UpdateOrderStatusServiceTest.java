@@ -121,6 +121,7 @@ class UpdateOrderStatusServiceTest {
         assertThat(data.get("vehicle_id").asText()).isEqualTo(vehicleId.toString());
         assertThat(data.get("maintenance_type").asText()).isEqualTo("PREVENTIVO");
         assertThat(data.has("incident_id")).isFalse();
+        assertThat(data.has("plate")).isFalse();
         // 20:00 UTC is 15:00 in Bogota; the event carries the UTC instant
         assertThat(data.get("completed_at").asText()).isEqualTo("2026-12-01T20:00:00Z");
     }
@@ -286,5 +287,17 @@ class UpdateOrderStatusServiceTest {
                 .extracting("errorCode").isEqualTo("TECHNICIAN_NOT_ASSIGNED");
 
         verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("El evento de finalización incluye la placa guardada en la orden")
+    void shouldIncludeVehiclePlateInCompletedEvent() throws Exception {
+        givenOrder(MaintenanceStatus.IN_PROGRESS, MaintenanceType.PREVENTIVE, technicianId, null)
+                .setVehiclePlate("ABC123");
+
+        service.updateStatus(orderId, MaintenanceStatus.COMPLETED);
+
+        JsonNode data = objectMapper.readTree(capturedOutbox().getPayload()).get("data");
+        assertThat(data.get("plate").asText()).isEqualTo("ABC123");
     }
 }

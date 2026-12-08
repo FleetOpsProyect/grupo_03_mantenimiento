@@ -63,6 +63,7 @@ public class ProcessReportedIncidentService implements ProcessReportedIncidentUs
 
         MaintenanceOrder orderToCreate = MaintenanceOrder.builder()
                 .vehicleId(vehicleId)
+                .vehiclePlate(findVehiclePlate(vehicleId))
                 .incidentId(incidentId)
                 .maintenanceType(MaintenanceType.CORRECTIVE)
                 .status(MaintenanceStatus.SCHEDULED_PENDING)
@@ -91,6 +92,22 @@ public class ProcessReportedIncidentService implements ProcessReportedIncidentUs
         }
 
         lockVehicleWithOutboxFallback(savedOrder.getId(), vehicleId);
+    }
+
+    /**
+     * Best effort: the plate is only informative (it travels in the completion event), so the
+     * corrective order is still created when the Vehicles service cannot answer.
+     */
+    private String findVehiclePlate(UUID vehicleId) {
+        try {
+            return vehicleServiceClientPort.getVehicleById(vehicleId)
+                    .map(VehicleServiceClientPort.VehicleSummary::plate)
+                    .orElse(null);
+        } catch (RuntimeException ex) {
+            LOG.warn("No se pudo obtener la placa del vehiculo_id: {}; la orden se crea sin placa ({})",
+                    vehicleId, ex.getMessage());
+            return null;
+        }
     }
 
     private void lockVehicleWithOutboxFallback(UUID orderId, UUID vehicleId) {

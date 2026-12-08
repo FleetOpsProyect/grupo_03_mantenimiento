@@ -48,6 +48,7 @@ public class RegisterManualOrderService implements RegisterManualOrderUseCase {
         if (vehicle.mileage() != null) {
             order.setCurrentMileage(vehicle.mileage());
         }
+        order.setVehiclePlate(vehicle.plate());
 
         // 2. Asignar estado inicial PENDIENTE (SCHEDULED_PENDING) y origen MANUAL
         order.setStatus(MaintenanceStatus.SCHEDULED_PENDING);
