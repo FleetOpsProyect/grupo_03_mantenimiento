@@ -7,6 +7,8 @@ import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.out.auth.ServiceTokenInterceptor;
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.out.auth.ServiceTokenProvider;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
@@ -33,6 +35,10 @@ import java.util.function.Supplier;
 /**
  * Adaptador de salida hacia MS Vehículos (HTTP síncrono).
  * Timeout configurable (5 s por defecto) y Circuit Breaker "vehicleService" de Resilience4j.
+ *
+ * <p>Las consultas van por el API Gateway con el token de servicio cuando {@code API_GATEWAY_URL} y la
+ * credencial {@code M2M_*} están configurados. El cambio de estado sigue directo contra
+ * {@code VEHICLES_SERVICE_URL}: la credencial de servicio todavía no tiene el scope de escritura.
  */
 @Component
 public class VehicleHttpAdapter implements VehicleServiceClientPort {
@@ -42,29 +48,53 @@ public class VehicleHttpAdapter implements VehicleServiceClientPort {
     private static final int PAGE_SIZE = 100;
     private static final int MAX_PAGES = 100;
 
-    private final RestClient restClient;
+    private final RestClient readClient;
+    private final RestClient writeClient;
     private final CircuitBreaker circuitBreaker;
 
     @Autowired
     public VehicleHttpAdapter(RestClient.Builder builder,
                               CircuitBreakerRegistry circuitBreakerRegistry,
                               @Value("${services.vehicles.url}") String baseUrl,
-                              @Value("${services.vehicles.timeout-ms:5000}") long timeoutMs) {
-        this(builder.baseUrl(baseUrl).requestFactory(timeoutRequestFactory(timeoutMs)).build(),
+                              @Value("${services.vehicles.timeout-ms:5000}") long timeoutMs,
+                              @Value("${services.vehicles.gateway-url:}") String gatewayUrl,
+                              ServiceTokenProvider tokenProvider) {
+        this(readClient(builder, baseUrl, timeoutMs, gatewayUrl, tokenProvider),
+                builder.clone().baseUrl(baseUrl).requestFactory(timeoutRequestFactory(timeoutMs)).build(),
                 circuitBreakerRegistry.circuitBreaker(CIRCUIT_BREAKER_NAME));
     }
 
     /** Constructor usado por las pruebas para inyectar un RestClient simulado. */
     VehicleHttpAdapter(RestClient restClient, CircuitBreaker circuitBreaker) {
-        this.restClient = restClient;
+        this(restClient, restClient, circuitBreaker);
+    }
+
+    /** Constructor usado por las pruebas: un cliente para las consultas y otro para el cambio de estado. */
+    VehicleHttpAdapter(RestClient readClient, RestClient writeClient, CircuitBreaker circuitBreaker) {
+        this.readClient = readClient;
+        this.writeClient = writeClient;
         this.circuitBreaker = circuitBreaker;
+    }
+
+    static boolean readsThroughGateway(String gatewayUrl, ServiceTokenProvider tokenProvider) {
+        return gatewayUrl != null && !gatewayUrl.isBlank() && tokenProvider.isEnabled();
+    }
+
+    private static RestClient readClient(RestClient.Builder builder, String baseUrl, long timeoutMs,
+                                         String gatewayUrl, ServiceTokenProvider tokenProvider) {
+        RestClient.Builder read = builder.clone().requestFactory(timeoutRequestFactory(timeoutMs));
+        if (!readsThroughGateway(gatewayUrl, tokenProvider)) {
+            return read.baseUrl(baseUrl).build();
+        }
+        LOG.info("Las consultas a MS Vehículos van por el API Gateway con el token de servicio");
+        return read.baseUrl(gatewayUrl).requestInterceptor(new ServiceTokenInterceptor(tokenProvider)).build();
     }
 
     @Override
     public Optional<VehicleSummary> getVehicleById(UUID vehicleId) {
         return call("consultar el vehículo " + vehicleId, () -> {
             try {
-                VehicleDto dto = restClient.get()
+                VehicleDto dto = readClient.get()
                         .uri("/vehicles/{id}", vehicleId)
                         .retrieve()
                         .body(VehicleDto.class);
@@ -110,7 +140,7 @@ public class VehicleHttpAdapter implements VehicleServiceClientPort {
         try {
             return call("actualizar el estado del vehículo " + vehicleId, () -> {
                 try {
-                    restClient.put()
+                    writeClient.put()
                             .uri("/vehicles/{id}/status", vehicleId)
                             .contentType(MediaType.APPLICATION_JSON)
                             .body(payload)
@@ -129,7 +159,7 @@ public class VehicleHttpAdapter implements VehicleServiceClientPort {
     }
 
     private VehiclePageDto fetchActivePage(int page) {
-        return restClient.get()
+        return readClient.get()
                 .uri(uri -> uri.path("/vehicles")
                         .queryParam("status", "ACTIVE")
                         .queryParam("page", page)
