@@ -173,9 +173,31 @@ AWS_SQS_INCIDENT_QUEUE=fleetops-maintenance-incidents
 # Integración con Microservicio de Vehículos
 VEHICLES_SERVICE_URL=http://<host-vehiculos>:8081
 
+# Llamadas entre servicios por el API Gateway (opcional; si falta alguna, todo va directo a VEHICLES_SERVICE_URL)
+API_GATEWAY_URL=https://<id>.execute-api.us-east-1.amazonaws.com
+M2M_TOKEN_URL=https://<dominio-cognito>.auth.us-east-1.amazoncognito.com/oauth2/token
+M2M_CLIENT_ID=<client-id-de-mantenimiento>
+M2M_CLIENT_SECRET=<client-secret-de-mantenimiento>
+
 # Autenticación: User Pool de Cognito que emite los tokens (opcional, este es el valor por defecto)
 COGNITO_ISSUER_URI=https://cognito-idp.us-east-1.amazonaws.com/us-east-1_dQAlPTB23
 ```
+
+#### Llamadas a MS Vehículos por el API Gateway
+
+Con `API_GATEWAY_URL` y las tres variables `M2M_*` configuradas, las consultas a MS Vehículos
+(`GET /vehicles` y `GET /vehicles/{id}`, que usan la inspección preventiva, la orden manual y la
+asignación de placa) van por el API Gateway con un token de servicio (OAuth2 *client credentials*):
+
+- El token se pide a `M2M_TOKEN_URL`, se guarda en memoria y se reutiliza hasta 5 minutos antes de
+  vencer: Cognito cobra cada token emitido.
+- Si el Gateway responde 403, se pide un token nuevo **una sola vez** y se reintenta. Un segundo 403
+  significa que a la credencial le falta el scope de esa ruta: se registra como error, sin reintentar.
+- El cambio de estado (`PUT /vehicles/{id}/status`) y el health check siguen **directos** contra
+  `VEHICLES_SERVICE_URL`, porque la credencial de servicio todavía no tiene el scope de escritura.
+  Cuando lo tenga, ese cambio de estado también puede pasar por el Gateway.
+- Si falta `API_GATEWAY_URL` o alguna variable `M2M_*`, todas las llamadas van directas y sin token
+  (desarrollo local y pruebas).
 
 #### Autenticación con Cognito
 

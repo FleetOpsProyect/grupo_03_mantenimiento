@@ -78,6 +78,8 @@ aws:
 services:
   vehicles:
     url: ${VEHICLES_SERVICE_URL:http://localhost:8081}
+    # Consultas (GET) por el API Gateway con el token de servicio. Vacío = todo directo a url.
+    gateway-url: ${API_GATEWAY_URL:}
     timeout-ms: 5000
     # Sonda activa del componente de health "vehicles" (con cache para no llamar en cada scrape).
     health:
@@ -89,6 +91,12 @@ services:
 fleetops:
   security:
     dev-fallback-technician-id: ${DEV_FALLBACK_TECHNICIAN_ID:}
+  # Credencial de servicio (OAuth2 client credentials) para llamar por el API Gateway.
+  # Si falta alguna, las llamadas siguen directas y sin token. Nunca en el repositorio.
+  m2m:
+    token-url: ${M2M_TOKEN_URL:}
+    client-id: ${M2M_CLIENT_ID:}
+    client-secret: ${M2M_CLIENT_SECRET:}
 
 # ====================================================================
 # Tareas Programadas (Scheduler)
