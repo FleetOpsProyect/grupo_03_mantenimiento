@@ -24,6 +24,7 @@ class PreventiveMaintenanceRequiredEventTest {
         int currentMileage = 15000;
         int thresholdKm = 10000;
         long elapsedDays = 45L;
+        UUID technicianId = UUID.randomUUID();
 
         PreventiveMaintenanceRequiredEvent event = PreventiveMaintenanceRequiredEvent.create(
                 orderId,
@@ -31,7 +32,9 @@ class PreventiveMaintenanceRequiredEventTest {
                 reason,
                 currentMileage,
                 thresholdKm,
-                elapsedDays
+                elapsedDays,
+                "ABC123",
+                technicianId
         );
 
         assertNotNull(event);
@@ -52,6 +55,8 @@ class PreventiveMaintenanceRequiredEventTest {
         assertEquals(currentMileage, data.kilometrajeActual());
         assertEquals(thresholdKm, data.umbralKm());
         assertEquals(elapsedDays, data.diasTranscurridos());
+        assertEquals("ABC123", data.placa());
+        assertEquals(technicianId, data.tecnicoId());
         assertNotNull(data.timestamp());
     }
 
@@ -67,7 +72,9 @@ class PreventiveMaintenanceRequiredEventTest {
                 "KILOMETRAJE_SUPERADO",
                 15000,
                 10000,
-                45L
+                45L,
+                "ABC123",
+                null
         );
 
         String json = objectMapper.writeValueAsString(event);
@@ -84,5 +91,7 @@ class PreventiveMaintenanceRequiredEventTest {
         assertEquals(10000, dataNode.get("umbral_km").asInt());
         assertEquals(45, dataNode.get("dias_transcurridos").asLong());
         assertNotNull(dataNode.get("timestamp").asText());
+        assertEquals("ABC123", dataNode.get("placa").asText());
+        assertTrue(dataNode.get("tecnico_id").isNull());
     }
 }

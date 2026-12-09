@@ -1,5 +1,8 @@
 package co.edu.univalle.fleetops.mantenimiento.application.service;
 
+import co.edu.univalle.fleetops.mantenimiento.application.service.TechnicianAssignmentService.Assignment;
+import co.edu.univalle.fleetops.mantenimiento.domain.event.TechnicianAssignedEvent;
+import co.edu.univalle.fleetops.mantenimiento.domain.model.Technician;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.BusinessRuleException;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.ServiceUnavailableException;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.MaintenanceOrder;
@@ -33,6 +36,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeout;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -50,6 +55,9 @@ class ProcessReportedIncidentServiceTest {
     @Mock
     private OutboxRepositoryPort outboxRepositoryPort;
 
+    @Mock
+    private TechnicianAssignmentService assignmentService;
+
     private ProcessReportedIncidentService service;
 
     @BeforeEach
@@ -57,7 +65,8 @@ class ProcessReportedIncidentServiceTest {
         service = new ProcessReportedIncidentService(
                 orderRepositoryPort,
                 vehicleServiceClientPort,
-                outboxRepositoryPort
+                outboxRepositoryPort,
+                assignmentService
         );
     }
 
@@ -260,5 +269,54 @@ class ProcessReportedIncidentServiceTest {
         ArgumentCaptor<MaintenanceOrder> orderCaptor = ArgumentCaptor.forClass(MaintenanceOrder.class);
         verify(orderRepositoryPort).save(orderCaptor.capture());
         assertNull(orderCaptor.getValue().getVehiclePlate());
+    }
+
+    @Test
+    @DisplayName("Assigns the corrective order to a technician automatically and stores the event")
+    void shouldAssignTechnicianAutomaticallyToCorrectiveOrder() {
+        UUID incidentId = UUID.randomUUID();
+        UUID vehicleId = UUID.randomUUID();
+        Technician technician = Technician.builder().id(UUID.randomUUID()).isActive(true).build();
+        Assignment assignment = new Assignment(technician, TechnicianAssignedEvent.AUTOMATIC);
+        when(orderRepositoryPort.existsByIncidentId(incidentId)).thenReturn(false);
+        when(orderRepositoryPort.save(any(MaintenanceOrder.class))).thenAnswer(invocation -> {
+            MaintenanceOrder order = invocation.getArgument(0);
+            order.setId(UUID.randomUUID());
+            return order;
+        });
+        when(vehicleServiceClientPort.updateVehicleStatus(any(), any(), any())).thenReturn(true);
+        when(assignmentService.assignOnCreation(any())).thenAnswer(inv -> {
+            inv.getArgument(0, MaintenanceOrder.class).setTechnicianId(technician.getId());
+            return Optional.of(assignment);
+        });
+
+        service.processIncident(incidentId, vehicleId, "Falla de frenos", "MECANICA");
+
+        ArgumentCaptor<MaintenanceOrder> captor = ArgumentCaptor.forClass(MaintenanceOrder.class);
+        verify(orderRepositoryPort).save(captor.capture());
+        assertEquals(technician.getId(), captor.getValue().getTechnicianId());
+        verify(assignmentService).storeAssignedEvent(captor.getValue(), assignment, null);
+    }
+
+    @Test
+    @DisplayName("A failure storing the assigned event does not undo the order nor skip the vehicle lock")
+    void shouldKeepOrderWhenAssignedEventCannotBeStored() {
+        UUID incidentId = UUID.randomUUID();
+        UUID vehicleId = UUID.randomUUID();
+        Assignment assignment = new Assignment(Technician.builder().id(UUID.randomUUID()).build(),
+                TechnicianAssignedEvent.AUTOMATIC);
+        when(orderRepositoryPort.existsByIncidentId(incidentId)).thenReturn(false);
+        when(orderRepositoryPort.save(any(MaintenanceOrder.class))).thenAnswer(invocation -> {
+            MaintenanceOrder order = invocation.getArgument(0);
+            order.setId(UUID.randomUUID());
+            return order;
+        });
+        when(vehicleServiceClientPort.updateVehicleStatus(any(), any(), any())).thenReturn(true);
+        when(assignmentService.assignOnCreation(any())).thenReturn(Optional.of(assignment));
+        doThrow(new IllegalStateException("outbox down")).when(assignmentService).storeAssignedEvent(any(), any(), any());
+
+        service.processIncident(incidentId, vehicleId, "Falla de frenos", "MECANICA");
+
+        verify(vehicleServiceClientPort).updateVehicleStatus(eq(vehicleId), any(), any());
     }
 }

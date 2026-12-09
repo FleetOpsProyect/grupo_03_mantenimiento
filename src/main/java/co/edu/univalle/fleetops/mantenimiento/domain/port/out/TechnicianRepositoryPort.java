@@ -17,4 +17,7 @@ public interface TechnicianRepositoryPort {
     List<Technician> findAll(Boolean isActive, int page, int size);
 
     boolean existsByEmail(String email);
+
+    /** Active technician with the fewest open orders; ties go to the least recently active one. */
+    Optional<Technician> findLeastLoadedActive();
 }

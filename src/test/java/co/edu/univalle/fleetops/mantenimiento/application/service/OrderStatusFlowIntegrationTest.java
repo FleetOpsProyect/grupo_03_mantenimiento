@@ -115,8 +115,10 @@ class OrderStatusFlowIntegrationTest extends AbstractIntegrationTest {
                         .content("{\"tecnico_id\": \"" + technicianId + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tecnico_id").value(technicianId.toString()));
+        assertThat(jdbc.queryForObject("SELECT message_type FROM outbox_message", String.class))
+                .isEqualTo("maintenance_technician_assigned_event");
         putStatus(orderId, "EN_PROCESO", 200);
-        assertThat(outboxCount()).isZero();
+        assertThat(outboxCount()).isEqualTo(1);
         putStatus(orderId, "COMPLETADO", 200);
 
         Map<String, Object> order = orderRow(orderId);
@@ -127,7 +129,8 @@ class OrderStatusFlowIntegrationTest extends AbstractIntegrationTest {
         assertThat(order.get("completed_at")).isNotNull();
 
         Map<String, Object> outbox = jdbc.queryForMap("SELECT id, status, message_type, routing_key, "
-                + "message_group_id, deduplication_id, payload::text AS payload, maintenance_order_id FROM outbox_message");
+                + "message_group_id, deduplication_id, payload::text AS payload, maintenance_order_id FROM outbox_message "
+                + "WHERE message_type = 'maintenance_completed_event'");
         assertThat(outbox)
                 .containsEntry("status", "PENDING")
                 .containsEntry("message_type", "maintenance_completed_event")

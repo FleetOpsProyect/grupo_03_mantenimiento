@@ -52,6 +52,7 @@ public class ExecutePreventiveInspectionService implements ExecutePreventiveInsp
     private final EventPublisherPort eventPublisher;
     private final OutboxRepositoryPort outboxRepository;
     private final ObjectMapper objectMapper;
+    private final TechnicianAssignmentService assignmentService;
     private final Counter generatedOrdersCounter;
     /** Avoids two overlapping runs (daily scheduler and manual trigger), which could duplicate orders. */
     private final AtomicBoolean running = new AtomicBoolean(false);
@@ -63,6 +64,7 @@ public class ExecutePreventiveInspectionService implements ExecutePreventiveInsp
             EventPublisherPort eventPublisher,
             OutboxRepositoryPort outboxRepository,
             ObjectMapper objectMapper,
+            TechnicianAssignmentService assignmentService,
             MeterRegistry meterRegistry
     ) {
         this.vehicleClient = vehicleClient;
@@ -71,6 +73,7 @@ public class ExecutePreventiveInspectionService implements ExecutePreventiveInsp
         this.eventPublisher = eventPublisher;
         this.outboxRepository = outboxRepository;
         this.objectMapper = objectMapper;
+        this.assignmentService = assignmentService;
         this.generatedOrdersCounter = meterRegistry.counter("scheduler_mantenimientos_generados_total");
     }
 
@@ -152,6 +155,7 @@ public class ExecutePreventiveInspectionService implements ExecutePreventiveInsp
                 .updatedAt(currentTime)
                 .build();
 
+        Optional<TechnicianAssignmentService.Assignment> assignment = assignmentService.assignOnCreation(order);
         MaintenanceOrder savedOrder = orderRepository.save(order);
         if (!lockVehicleOrCompensate(savedOrder)) {
             return;
@@ -163,10 +167,13 @@ public class ExecutePreventiveInspectionService implements ExecutePreventiveInsp
                 evaluation.reason(),
                 evaluation.currentKm(),
                 evaluation.thresholdKm(),
-                evaluation.deltaDays()
+                evaluation.deltaDays(),
+                savedOrder.getVehiclePlate(),
+                savedOrder.getTechnicianId()
         );
 
         publishEventWithOutboxFallback(savedOrder.getId(), event, currentTime);
+        assignment.ifPresent(value -> storeAssignedEvent(savedOrder, value));
         generatedOrdersCounter.increment();
         LOG.info("Orden preventiva {} generada para vehículo {} por motivo {}",
                 savedOrder.getId(), vehicle.id(), evaluation.reason());
@@ -270,6 +277,16 @@ public class ExecutePreventiveInspectionService implements ExecutePreventiveInsp
                     .createdAt(createdAt)
                     .build();
             outboxRepository.save(outboxMessage);
+        }
+    }
+
+    /** The order is already created and the vehicle locked, so a failure here must not undo them. */
+    private void storeAssignedEvent(MaintenanceOrder savedOrder, TechnicianAssignmentService.Assignment assignment) {
+        try {
+            assignmentService.storeAssignedEvent(savedOrder, assignment, null);
+        } catch (RuntimeException ex) {
+            LOG.error("No se pudo registrar el evento de técnico asignado para la orden {}: {}",
+                    savedOrder.getId(), ex.getMessage(), ex);
         }
     }
 
