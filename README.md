@@ -228,7 +228,12 @@ técnico en esta base de datos. Alta de un técnico:
    {"name": "Técnico Demo", "email": "tecnico.demo@fleetops.test", "phone_number": "3001234567"}
    ```
 
-2. Crear el usuario en Cognito con ese `id` y agregarlo al grupo:
+2. El registro guarda en el outbox el evento `maintenance_technician_registered_event` (ver "Registro de técnicos
+   y Cognito"). El componente dueño del User Pool lo consume, crea el usuario con `custom:technician_id`, lo agrega
+   al grupo `MAINTENANCE_TECHNICIAN` y Cognito le envía al técnico la invitación con su contraseña temporal. Este
+   servicio no necesita permisos sobre el User Pool.
+
+   Mientras ese consumidor no exista, el usuario se crea a mano con ese `id`:
 
    ```bash
    aws cognito-idp admin-create-user --user-pool-id us-east-1_dQAlPTB23 \
@@ -256,6 +261,31 @@ Con un token de técnico, el servicio toma su identidad de `custom:technician_id
 > definida, **todos** los técnicos sin el atributo actúan como ese mismo técnico (el servicio lo advierte en
 > el log al arrancar). El atributo del token siempre tiene prioridad, un valor que no sea UUID impide
 > arrancar y la variable vacía (valor por defecto) lo desactiva. Quitarla en cuanto Cognito asigne el atributo.
+
+#### Registro de técnicos y Cognito
+
+`POST /technicians` guarda el técnico y, en la misma transacción, el evento `maintenance_technician_registered_event`
+(subject `mantenimiento.tecnico.registrado`, atributo `event_type` para filtrar). La entrega es **al menos una vez**.
+
+```json
+{
+  "event_id": "8b1e...",
+  "event_type": "maintenance_technician_registered_event",
+  "occurred_at": "2026-12-09T15:30:00Z",
+  "data": {
+    "technician_id": "7d3f...",
+    "email": "ana.gomez@fleetops.test",
+    "name": "Ana Gómez",
+    "phone_number": "+573001234567"
+  }
+}
+```
+
+- `phone_number` puede ser `null`. Cognito lo exige en formato E.164 (`+57...`); si no lo cumple, el consumidor lo omite.
+- El evento **no** lleva contraseña, grupo ni nombre de usuario, a propósito:
+  - Cognito genera la contraseña temporal y envía la invitación cuando `AdminCreateUser` se llama sin `TemporaryPassword`;
+  - el consumidor agrega siempre al grupo `MAINTENANCE_TECHNICIAN`, fijo en su código, para que nadie que publique en el topic pueda pedir `FLEET_ADMIN`.
+- El consumidor debe ser idempotente: ante `UsernameExistsException` verifica que `custom:technician_id` coincida y da el evento por procesado.
 
 > [!WARNING]
 > El archivo `.env` contiene credenciales privadas, se encuentra protegido por `.gitignore` y **nunca** debe comitearse al repositorio.
