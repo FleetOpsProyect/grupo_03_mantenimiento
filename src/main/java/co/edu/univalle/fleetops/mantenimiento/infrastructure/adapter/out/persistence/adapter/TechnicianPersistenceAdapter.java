@@ -70,4 +70,10 @@ public class TechnicianPersistenceAdapter implements TechnicianRepositoryPort {
     public boolean existsByEmail(String email) {
         return repository.existsByEmail(email);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Technician> findLeastLoadedActive() {
+        return repository.findLeastLoadedActive().map(mapper::toDomain);
+    }
 }

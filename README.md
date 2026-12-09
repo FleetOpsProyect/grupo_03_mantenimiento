@@ -323,6 +323,52 @@ Al completar, la orden y el evento `maintenance_completed_event` se guardan en l
 
 `incident_id` solo aparece en órdenes correctivas originadas por un incidente.
 
+### Asignación de técnico y evento para Notificaciones
+
+Toda orden nueva (inspección preventiva, incidente u orden manual) recibe técnico al crearse:
+
+- Si el administrador eligió uno en la orden manual, se conserva (`MANUAL`).
+- Si no, se asigna **el técnico activo con menos órdenes abiertas** (`PROGRAMADO_PENDIENTE` + `EN_PROCESO`); en un empate, el que tuvo actividad en órdenes hace más tiempo (primero quien nunca tuvo órdenes) (`AUTOMATIC`).
+- Si no hay técnicos activos, la orden se crea sin asignar. El reparto es aproximado: dos órdenes creadas al mismo tiempo pueden caerle al mismo técnico.
+
+El administrador puede cambiar el técnico con `PUT /maintenance/{id}/technician` mientras la orden no esté completada ni cancelada.
+
+Cada asignación guarda en el outbox el evento `maintenance_technician_assigned_event` (subject `mantenimiento.tecnico.asignado`, atributo `event_type` para filtrar). No se emite si se reasigna el mismo técnico ni si la orden queda sin técnico. La entrega es **al menos una vez** y sin orden garantizado: el consumidor debe deduplicar por `event_id` y, para una misma `maintenance_id`, ignorar eventos con un `occurred_at` anterior al último procesado.
+
+```json
+{
+  "event_id": "3f6c...",
+  "event_type": "maintenance_technician_assigned_event",
+  "occurred_at": "2026-12-08T20:15:00Z",
+  "data": {
+    "maintenance_id": "9ff2...",
+    "vehicle_id": "05c2...",
+    "plate": "ABC123",
+    "maintenance_type": "PREVENTIVO",
+    "status": "PROGRAMADO_PENDIENTE",
+    "description": "Cambio de aceite y filtros",
+    "reason": "KILOMETRAJE_SUPERADO",
+    "assigned_workshop": null,
+    "assignment_origin": "AUTOMATIC",
+    "technician": { "id": "7d3f...", "name": "Técnico Demo", "email": "tecnico.demo@fleetops.test" },
+    "previous_technician": null
+  }
+}
+```
+
+| Campo | Puede ser null | Notas |
+|---|---|---|
+| `plate` | sí | Órdenes anteriores a guardar la placa, o Vehículos no respondió. |
+| `maintenance_type` | no | `PREVENTIVO` \| `CORRECTIVO` |
+| `status` | no | `PROGRAMADO_PENDIENTE` \| `EN_PROCESO` |
+| `reason` | sí | Solo en preventivas: `KILOMETRAJE_SUPERADO` \| `TIEMPO_VENCIDO` \| `AMBOS_CRITERIOS_SUPERADOS` |
+| `assigned_workshop` | sí | |
+| `assignment_origin` | no | `AUTOMATIC` \| `MANUAL` |
+| `technician` | no | `id`, `name`, `email` del técnico asignado (destinatario del correo). |
+| `previous_technician` | sí | Solo en una reasignación del administrador. |
+
+El evento `mantenimiento.preventivo.requerido` lleva además `placa` y `tecnico_id` (ambos opcionales, informativos). El correo al técnico debe salir solo del evento de asignación, para no duplicar avisos.
+
 ### Auditoría de acciones críticas
 
 Cada acción que modifica datos queda registrada en la tabla `access_audit_log` (las consultas `GET` no se auditan):

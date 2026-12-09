@@ -61,8 +61,11 @@ class UpdateOrderStatusServiceTest {
 
     @BeforeEach
     void setUp() {
+        Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+        TechnicianAssignmentService assignmentService =
+                new TechnicianAssignmentService(technicianRepository, outboxRepository, objectMapper, clock);
         service = new UpdateOrderStatusService(orderRepository, outboxRepository, technicianRepository,
-                objectMapper, Clock.fixed(NOW, ZoneOffset.UTC));
+                assignmentService, objectMapper, clock);
         when(orderRepository.save(any(MaintenanceOrder.class))).thenAnswer(inv -> inv.getArgument(0));
     }
 
@@ -205,7 +208,7 @@ class UpdateOrderStatusServiceTest {
 
     @Test
     @DisplayName("Asigna un técnico activo a la orden")
-    void shouldAssignActiveTechnician() {
+    void shouldAssignActiveTechnician() throws Exception {
         givenOrder(MaintenanceStatus.SCHEDULED_PENDING, MaintenanceType.PREVENTIVE, null, null);
         when(technicianRepository.findById(technicianId))
                 .thenReturn(Optional.of(Technician.builder().id(technicianId).isActive(true).build()));
@@ -214,6 +217,43 @@ class UpdateOrderStatusServiceTest {
 
         assertThat(result.getTechnicianId()).isEqualTo(technicianId);
         verify(orderRepository).save(result);
+        assertThat(objectMapper.readTree(capturedOutbox().getPayload()).get("data").get("previous_technician")
+                .isNull()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Reassigning by the admin stores a MANUAL event with the previous technician")
+    void shouldStoreManualAssignedEventOnReassignment() throws Exception {
+        UUID previousId = UUID.randomUUID();
+        givenOrder(MaintenanceStatus.IN_PROGRESS, MaintenanceType.CORRECTIVE, previousId, null);
+        when(technicianRepository.findById(technicianId)).thenReturn(Optional.of(Technician.builder()
+                .id(technicianId).name("Ana Gómez").email("ana@fleetops.test").isActive(true).build()));
+        when(technicianRepository.findById(previousId)).thenReturn(Optional.of(Technician.builder()
+                .id(previousId).name("Técnico Demo").email("tecnico.demo@fleetops.test").isActive(true).build()));
+
+        service.assignTechnician(orderId, technicianId);
+
+        OutboxMessage message = capturedOutbox();
+        assertThat(message.getEventType()).isEqualTo("maintenance_technician_assigned_event");
+        JsonNode data = objectMapper.readTree(message.getPayload()).get("data");
+        assertThat(data.get("assignment_origin").asText()).isEqualTo("MANUAL");
+        assertThat(data.get("status").asText()).isEqualTo("EN_PROCESO");
+        assertThat(data.get("technician").get("email").asText()).isEqualTo("ana@fleetops.test");
+        assertThat(data.get("previous_technician").get("id").asText()).isEqualTo(previousId.toString());
+        assertThat(data.get("previous_technician").get("email").asText()).isEqualTo("tecnico.demo@fleetops.test");
+    }
+
+    @Test
+    @DisplayName("Reassigning the same technician publishes no event")
+    void shouldNotStoreEventWhenTechnicianIsUnchanged() {
+        givenOrder(MaintenanceStatus.SCHEDULED_PENDING, MaintenanceType.PREVENTIVE, technicianId, null);
+        when(technicianRepository.findById(technicianId))
+                .thenReturn(Optional.of(Technician.builder().id(technicianId).isActive(true).build()));
+
+        MaintenanceOrder result = service.assignTechnician(orderId, technicianId);
+
+        assertThat(result.getTechnicianId()).isEqualTo(technicianId);
+        verify(outboxRepository, never()).save(any());
     }
 
     @Test

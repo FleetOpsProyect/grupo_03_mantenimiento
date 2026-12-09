@@ -1,11 +1,14 @@
 package co.edu.univalle.fleetops.mantenimiento.application.service;
 
+import co.edu.univalle.fleetops.mantenimiento.application.service.TechnicianAssignmentService.Assignment;
 import co.edu.univalle.fleetops.mantenimiento.domain.event.PreventiveMaintenanceRequiredEvent;
+import co.edu.univalle.fleetops.mantenimiento.domain.event.TechnicianAssignedEvent;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.ResourceConflictException;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.ServiceUnavailableException;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.MaintenanceOrder;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.MaintenanceRule;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.OutboxMessage;
+import co.edu.univalle.fleetops.mantenimiento.domain.model.Technician;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceOrigin;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceStatus;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.MaintenanceType;
@@ -64,6 +67,8 @@ class ExecutePreventiveInspectionServiceTest {
     private EventPublisherPort eventPublisher;
     @Mock
     private OutboxRepositoryPort outboxRepository;
+    @Mock
+    private TechnicianAssignmentService assignmentService;
 
     private SimpleMeterRegistry meterRegistry;
     private ObjectMapper objectMapper;
@@ -80,6 +85,7 @@ class ExecutePreventiveInspectionServiceTest {
                 eventPublisher,
                 outboxRepository,
                 objectMapper,
+                assignmentService,
                 meterRegistry
         );
     }
@@ -275,7 +281,44 @@ class ExecutePreventiveInspectionServiceTest {
 
         assertEquals(MaintenanceStatus.CANCELLED, compensatedOrder.getStatus());
         verifyNoInteractions(eventPublisher, outboxRepository);
+        verify(assignmentService, never()).storeAssignedEvent(any(), any(), any());
         assertEquals(0.0, meterRegistry.counter("scheduler_mantenimientos_generados_total").count());
+    }
+
+    @Test
+    @DisplayName("Assigns a technician automatically and reports it with plate in both events")
+    void shouldAssignTechnicianAndIncludePlateAndTechnicianInEvents() {
+        VehicleSummary vehicle = new VehicleSummary(UUID.randomUUID(), 18000, "ACTIVO", VehicleCategory.AUTOMOVIL,
+                "ABC123");
+        MaintenanceRule rule = createRule(10000, 180);
+        Technician technician = Technician.builder().id(UUID.randomUUID()).name("Técnico Demo")
+                .email("tecnico.demo@fleetops.test").isActive(true).build();
+        Assignment assignment = new Assignment(technician, TechnicianAssignedEvent.AUTOMATIC);
+
+        when(vehicleClient.getActiveVehicles()).thenReturn(List.of(vehicle));
+        when(orderRepository.findActiveOrderByVehicleId(vehicle.id())).thenReturn(Optional.empty());
+        when(ruleRepository.findApplicableRule(vehicle.id(), VehicleCategory.AUTOMOVIL)).thenReturn(Optional.of(rule));
+        when(orderRepository.findLatestCompletedOrderByVehicleId(vehicle.id())).thenReturn(Optional.empty());
+        when(orderRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(vehicleClient.updateVehicleStatus(eq(vehicle.id()), any(), any())).thenReturn(true);
+        when(assignmentService.assignOnCreation(any())).thenAnswer(inv -> {
+            inv.getArgument(0, MaintenanceOrder.class).setTechnicianId(technician.getId());
+            return Optional.of(assignment);
+        });
+
+        service.executeInspection();
+
+        ArgumentCaptor<MaintenanceOrder> orderCaptor = ArgumentCaptor.forClass(MaintenanceOrder.class);
+        verify(orderRepository).save(orderCaptor.capture());
+        MaintenanceOrder saved = orderCaptor.getValue();
+        assertEquals(technician.getId(), saved.getTechnicianId());
+        verify(assignmentService).storeAssignedEvent(saved, assignment, null);
+
+        ArgumentCaptor<PreventiveMaintenanceRequiredEvent> eventCaptor =
+                ArgumentCaptor.forClass(PreventiveMaintenanceRequiredEvent.class);
+        verify(eventPublisher).publish(eq(null), eq(PreventiveMaintenanceRequiredEvent.SUBJECT), eventCaptor.capture());
+        assertEquals("ABC123", eventCaptor.getValue().data().placa());
+        assertEquals(technician.getId(), eventCaptor.getValue().data().tecnicoId());
     }
 
     @Test

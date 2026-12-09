@@ -1,5 +1,8 @@
 package co.edu.univalle.fleetops.mantenimiento.application.service;
 
+import co.edu.univalle.fleetops.mantenimiento.application.service.TechnicianAssignmentService.Assignment;
+import co.edu.univalle.fleetops.mantenimiento.domain.event.TechnicianAssignedEvent;
+import co.edu.univalle.fleetops.mantenimiento.domain.model.Technician;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.EntityNotFoundException;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.VehicleSyncException;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.MaintenanceOrder;
@@ -35,6 +38,9 @@ class RegisterManualOrderServiceTest {
 
     @Mock
     private VehicleServiceClientPort vehicleServiceClientPort;
+
+    @Mock
+    private TechnicianAssignmentService assignmentService;
 
     @InjectMocks
     private RegisterManualOrderService service;
@@ -169,5 +175,41 @@ class RegisterManualOrderServiceTest {
         MaintenanceOrder result = service.registerManualOrder(inputOrder);
 
         assertThat(result.getVehiclePlate()).isEqualTo("XYZ987");
+    }
+
+    @Test
+    @DisplayName("Assigns a technician on creation and stores the event after locking the vehicle")
+    void shouldStoreAssignedEventAfterLockingVehicle() {
+        UUID vehicleId = UUID.randomUUID();
+        MaintenanceOrder inputOrder = MaintenanceOrder.builder().vehicleId(vehicleId)
+                .maintenanceType(MaintenanceType.CORRECTIVE).description("Cambio de embrague").build();
+        Assignment assignment = new Assignment(Technician.builder().id(UUID.randomUUID()).build(),
+                TechnicianAssignedEvent.AUTOMATIC);
+        when(vehicleServiceClientPort.getVehicleById(vehicleId)).thenReturn(Optional.of(
+                new VehicleServiceClientPort.VehicleSummary(vehicleId, 25000, "ACTIVO", VehicleCategory.CAMIONETA)));
+        when(assignmentService.assignOnCreation(inputOrder)).thenReturn(Optional.of(assignment));
+        when(orderRepositoryPort.save(any(MaintenanceOrder.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(vehicleServiceClientPort.updateVehicleStatus(eq(vehicleId), any(), eq("EN_MANTENIMIENTO"))).thenReturn(true);
+
+        MaintenanceOrder result = service.registerManualOrder(inputOrder);
+
+        verify(assignmentService).storeAssignedEvent(result, assignment, null);
+    }
+
+    @Test
+    @DisplayName("No assigned event is stored when the vehicle cannot be locked")
+    void shouldNotStoreAssignedEventWhenVehicleLockFails() {
+        UUID vehicleId = UUID.randomUUID();
+        MaintenanceOrder inputOrder = MaintenanceOrder.builder().vehicleId(vehicleId)
+                .maintenanceType(MaintenanceType.CORRECTIVE).description("Cambio de embrague").build();
+        when(vehicleServiceClientPort.getVehicleById(vehicleId)).thenReturn(Optional.of(
+                new VehicleServiceClientPort.VehicleSummary(vehicleId, 25000, "ACTIVO", VehicleCategory.CAMIONETA)));
+        when(assignmentService.assignOnCreation(inputOrder)).thenReturn(Optional.of(new Assignment(
+                Technician.builder().id(UUID.randomUUID()).build(), TechnicianAssignedEvent.AUTOMATIC)));
+        when(orderRepositoryPort.save(any(MaintenanceOrder.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(vehicleServiceClientPort.updateVehicleStatus(eq(vehicleId), any(), eq("EN_MANTENIMIENTO"))).thenReturn(false);
+
+        assertThatThrownBy(() -> service.registerManualOrder(inputOrder)).isInstanceOf(VehicleSyncException.class);
+        verify(assignmentService, never()).storeAssignedEvent(any(), any(), any());
     }
 }
