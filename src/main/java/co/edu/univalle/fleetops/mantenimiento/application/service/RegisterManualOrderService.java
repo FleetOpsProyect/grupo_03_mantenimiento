@@ -22,11 +22,14 @@ public class RegisterManualOrderService implements RegisterManualOrderUseCase {
 
     private final OrderRepositoryPort orderRepositoryPort;
     private final VehicleServiceClientPort vehicleServiceClientPort;
+    private final TechnicianAssignmentService assignmentService;
 
     public RegisterManualOrderService(OrderRepositoryPort orderRepositoryPort,
-                                      VehicleServiceClientPort vehicleServiceClientPort) {
+                                      VehicleServiceClientPort vehicleServiceClientPort,
+                                      TechnicianAssignmentService assignmentService) {
         this.orderRepositoryPort = orderRepositoryPort;
         this.vehicleServiceClientPort = vehicleServiceClientPort;
+        this.assignmentService = assignmentService;
     }
 
     @Override
@@ -59,6 +62,9 @@ public class RegisterManualOrderService implements RegisterManualOrderUseCase {
         }
         order.setUpdatedAt(now);
 
+        // Keeps the technician chosen by the admin, or picks the least loaded one
+        Optional<TechnicianAssignmentService.Assignment> assignment = assignmentService.assignOnCreation(order);
+
         // 3. Persistir la orden de mantenimiento
         MaintenanceOrder savedOrder = orderRepositoryPort.save(order);
 
@@ -74,6 +80,8 @@ public class RegisterManualOrderService implements RegisterManualOrderUseCase {
             throw new VehicleSyncException("Error de sincronización con el servicio de vehículos");
         }
 
+        // Same transaction: the event is stored only if the order is committed
+        assignment.ifPresent(value -> assignmentService.storeAssignedEvent(savedOrder, value, null));
         return savedOrder;
     }
 }

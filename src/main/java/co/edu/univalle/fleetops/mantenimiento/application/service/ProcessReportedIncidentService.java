@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -35,14 +36,17 @@ public class ProcessReportedIncidentService implements ProcessReportedIncidentUs
     private final OrderRepositoryPort orderRepositoryPort;
     private final VehicleServiceClientPort vehicleServiceClientPort;
     private final OutboxRepositoryPort outboxRepositoryPort;
+    private final TechnicianAssignmentService assignmentService;
 
     public ProcessReportedIncidentService(
             OrderRepositoryPort orderRepositoryPort,
             VehicleServiceClientPort vehicleServiceClientPort,
-            OutboxRepositoryPort outboxRepositoryPort) {
+            OutboxRepositoryPort outboxRepositoryPort,
+            TechnicianAssignmentService assignmentService) {
         this.orderRepositoryPort = orderRepositoryPort;
         this.vehicleServiceClientPort = vehicleServiceClientPort;
         this.outboxRepositoryPort = outboxRepositoryPort;
+        this.assignmentService = assignmentService;
     }
 
     @Override
@@ -70,6 +74,7 @@ public class ProcessReportedIncidentService implements ProcessReportedIncidentUs
                 .origin(MaintenanceOrigin.INCIDENT)
                 .description(resolveDescription(description, incidentType))
                 .build();
+        Optional<TechnicianAssignmentService.Assignment> assignment = assignmentService.assignOnCreation(orderToCreate);
 
         MaintenanceOrder savedOrder;
         try {
@@ -92,6 +97,20 @@ public class ProcessReportedIncidentService implements ProcessReportedIncidentUs
         }
 
         lockVehicleWithOutboxFallback(savedOrder.getId(), vehicleId);
+        assignment.ifPresent(value -> storeAssignedEvent(savedOrder, value));
+    }
+
+    /**
+     * No transaction here: the order already exists, so a failure is logged instead of propagated. A
+     * redelivered incident would be skipped as a duplicate and the vehicle lock would be lost.
+     */
+    private void storeAssignedEvent(MaintenanceOrder savedOrder, TechnicianAssignmentService.Assignment assignment) {
+        try {
+            assignmentService.storeAssignedEvent(savedOrder, assignment, null);
+        } catch (RuntimeException ex) {
+            LOG.error("No se pudo registrar el evento de tecnico asignado para la orden {}: {}",
+                    savedOrder.getId(), ex.getMessage(), ex);
+        }
     }
 
     /**

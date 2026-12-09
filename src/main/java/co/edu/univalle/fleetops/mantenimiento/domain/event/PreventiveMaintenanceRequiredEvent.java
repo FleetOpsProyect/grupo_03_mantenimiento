@@ -32,7 +32,11 @@ public record PreventiveMaintenanceRequiredEvent(
             Integer kilometrajeActual,
             Integer umbralKm,
             Long diasTranscurridos,
-            String timestamp
+            String timestamp,
+            /** Null for orders created before the plate was stored or when Vehicles had no plate. */
+            String placa,
+            /** Informative only: the assignment email is driven by the technician assigned event. */
+            UUID tecnicoId
     ) {
     }
 
@@ -42,7 +46,9 @@ public record PreventiveMaintenanceRequiredEvent(
             String reason,
             Integer currentMileage,
             Integer thresholdKm,
-            Long elapsedDays
+            Long elapsedDays,
+            String plate,
+            UUID technicianId
     ) {
         String nowIso = Instant.now().toString();
         Data data = new Data(
@@ -54,7 +60,9 @@ public record PreventiveMaintenanceRequiredEvent(
                 currentMileage,
                 thresholdKm,
                 elapsedDays,
-                nowIso
+                nowIso,
+                plate,
+                technicianId
         );
         return new PreventiveMaintenanceRequiredEvent(
                 "1.0",

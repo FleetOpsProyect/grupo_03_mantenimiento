@@ -1,6 +1,7 @@
 package co.edu.univalle.fleetops.mantenimiento.application.service;
 
 import co.edu.univalle.fleetops.mantenimiento.domain.event.MaintenanceCompletedEvent;
+import co.edu.univalle.fleetops.mantenimiento.domain.event.TechnicianAssignedEvent;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.BusinessRuleException;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.EntityNotFoundException;
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.InvalidStateTransitionException;
@@ -47,6 +48,7 @@ public class UpdateOrderStatusService implements UpdateOrderStatusUseCase {
     private final OrderRepositoryPort orderRepository;
     private final OutboxRepositoryPort outboxRepository;
     private final TechnicianRepositoryPort technicianRepository;
+    private final TechnicianAssignmentService assignmentService;
     private final ObjectMapper objectMapper;
     private final Clock clock;
 
@@ -54,18 +56,22 @@ public class UpdateOrderStatusService implements UpdateOrderStatusUseCase {
     public UpdateOrderStatusService(OrderRepositoryPort orderRepository,
                                     OutboxRepositoryPort outboxRepository,
                                     TechnicianRepositoryPort technicianRepository,
+                                    TechnicianAssignmentService assignmentService,
                                     ObjectMapper objectMapper) {
-        this(orderRepository, outboxRepository, technicianRepository, objectMapper, Clock.systemUTC());
+        this(orderRepository, outboxRepository, technicianRepository, assignmentService, objectMapper,
+                Clock.systemUTC());
     }
 
     UpdateOrderStatusService(OrderRepositoryPort orderRepository,
                              OutboxRepositoryPort outboxRepository,
                              TechnicianRepositoryPort technicianRepository,
+                             TechnicianAssignmentService assignmentService,
                              ObjectMapper objectMapper,
                              Clock clock) {
         this.orderRepository = orderRepository;
         this.outboxRepository = outboxRepository;
         this.technicianRepository = technicianRepository;
+        this.assignmentService = assignmentService;
         this.objectMapper = objectMapper;
         this.clock = clock;
     }
@@ -114,9 +120,15 @@ public class UpdateOrderStatusService implements UpdateOrderStatusUseCase {
             throw new BusinessRuleException("TECHNICIAN_INACTIVE", "El técnico especificado está inactivo");
         }
 
+        UUID previousTechnicianId = order.getTechnicianId();
         order.assignTechnician(technicianId);
         MaintenanceOrder saved = orderRepository.save(order);
-        LOG.info("Técnico {} asignado a la orden {}", technicianId, orderId);
+        if (!technicianId.equals(previousTechnicianId)) {
+            Technician previous = previousTechnicianId == null ? null
+                    : technicianRepository.findById(previousTechnicianId).orElse(null);
+            assignmentService.storeAssignedEvent(saved,
+                    new TechnicianAssignmentService.Assignment(technician, TechnicianAssignedEvent.MANUAL), previous);
+        }
         return saved;
     }
 
