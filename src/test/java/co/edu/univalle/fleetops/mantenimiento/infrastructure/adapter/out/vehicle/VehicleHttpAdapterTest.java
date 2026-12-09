@@ -3,17 +3,21 @@ package co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.out.vehicl
 import co.edu.univalle.fleetops.mantenimiento.domain.exception.ServiceUnavailableException;
 import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.VehicleCategory;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.out.VehicleServiceClientPort.VehicleSummary;
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.out.auth.ServiceTokenInterceptor;
+import co.edu.univalle.fleetops.mantenimiento.infrastructure.adapter.out.auth.ServiceTokenProvider;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,7 +30,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.headerDoesNotExist;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
@@ -225,7 +233,54 @@ class VehicleHttpAdapterTest {
     @DisplayName("El constructor de Spring configura base URL, timeout y Circuit Breaker")
     void shouldBuildWithSpringConstructor() {
         VehicleHttpAdapter built = new VehicleHttpAdapter(
-                RestClient.builder(), CircuitBreakerRegistry.ofDefaults(), BASE, 5000);
+                RestClient.builder(), CircuitBreakerRegistry.ofDefaults(), BASE, 5000, "", disabledTokens());
         assertNotNull(built);
+    }
+
+    private static ServiceTokenProvider disabledTokens() {
+        return new ServiceTokenProvider(RestClient.create(), "", "", "", Clock.systemUTC());
+    }
+
+    @Test
+    @DisplayName("With the gateway configured, reads go to the gateway with the service token and the status change stays direct")
+    void shouldReadThroughGatewayAndWriteDirectly() {
+        ServiceTokenProvider tokens = mock(ServiceTokenProvider.class);
+        when(tokens.getToken()).thenReturn("service-token");
+        RestClient.Builder gatewayBuilder = RestClient.builder().baseUrl("http://gateway")
+                .requestInterceptor(new ServiceTokenInterceptor(tokens));
+        MockRestServiceServer gateway = MockRestServiceServer.bindTo(gatewayBuilder).build();
+        RestClient.Builder directBuilder = RestClient.builder().baseUrl(BASE);
+        MockRestServiceServer direct = MockRestServiceServer.bindTo(directBuilder).build();
+        VehicleHttpAdapter routed = new VehicleHttpAdapter(gatewayBuilder.build(), directBuilder.build(), circuitBreaker);
+        UUID id = UUID.randomUUID();
+
+        gateway.expect(requestTo("http://gateway/vehicles/" + id)).andExpect(method(HttpMethod.GET))
+                .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer service-token"))
+                .andRespond(withSuccess(vehicleJson(id, "CAR", 1000), MediaType.APPLICATION_JSON));
+        gateway.expect(requestTo("http://gateway/vehicles?status=ACTIVE&page=0&size=100"))
+                .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer service-token"))
+                .andRespond(withSuccess("{\"content\":[],\"total\":0}", MediaType.APPLICATION_JSON));
+        direct.expect(requestTo(BASE + "/vehicles/" + id + "/status")).andExpect(method(HttpMethod.PUT))
+                .andExpect(headerDoesNotExist(HttpHeaders.AUTHORIZATION))
+                .andRespond(withSuccess());
+
+        assertTrue(routed.getVehicleById(id).isPresent());
+        assertTrue(routed.getActiveVehicles().isEmpty());
+        assertTrue(routed.updateVehicleStatus(id, UUID.randomUUID(), "IN_MAINTENANCE"));
+
+        gateway.verify();
+        direct.verify();
+    }
+
+    @Test
+    @DisplayName("Reads use the gateway only when its URL and the service credentials are both configured")
+    void shouldUseGatewayOnlyWhenFullyConfigured() {
+        ServiceTokenProvider enabled = mock(ServiceTokenProvider.class);
+        when(enabled.isEnabled()).thenReturn(true);
+
+        assertTrue(VehicleHttpAdapter.readsThroughGateway("http://gateway", enabled));
+        assertFalse(VehicleHttpAdapter.readsThroughGateway("", enabled));
+        assertFalse(VehicleHttpAdapter.readsThroughGateway("  ", enabled));
+        assertFalse(VehicleHttpAdapter.readsThroughGateway("http://gateway", disabledTokens()));
     }
 }
