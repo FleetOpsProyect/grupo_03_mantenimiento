@@ -9,6 +9,9 @@ import co.edu.univalle.fleetops.mantenimiento.domain.port.out.VehicleServiceClie
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -83,6 +86,56 @@ class OutboxRelayServiceTest {
         verify(outboxRepository).markAsFailed(argThat(failed -> failed.equals(id)), any());
         verify(outboxRepository, never()).markAsSent(any());
         verifyNoInteractions(eventPublisher);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   ", "no-es-json", "{}", "{\"status\":5}", "{\"status\":\"  \"}"})
+    @DisplayName("VEHICLE_CALL sin un status valido en el payload bloquea el vehiculo con IN_MAINTENANCE")
+    void shouldDefaultVehicleStatusWhenPayloadHasNoValidStatus(String payload) {
+        UUID id = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        UUID vehicleId = UUID.randomUUID();
+        OutboxMessage row = vehicleCallRow(id, orderId, vehicleId);
+        row.setPayload(payload);
+        when(outboxRepository.findPendingMessages(50)).thenReturn(List.of(row));
+        when(vehicleClient.updateVehicleStatus(vehicleId, orderId, "IN_MAINTENANCE")).thenReturn(true);
+
+        relay().publishPendingMessages();
+
+        verify(vehicleClient).updateVehicleStatus(vehicleId, orderId, "IN_MAINTENANCE");
+        verify(outboxRepository).markAsSent(id);
+    }
+
+    @Test
+    @DisplayName("VEHICLE_CALL usa el status que trae el payload")
+    void shouldUseVehicleStatusFromPayload() {
+        UUID id = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        UUID vehicleId = UUID.randomUUID();
+        OutboxMessage row = vehicleCallRow(id, orderId, vehicleId);
+        row.setPayload("{\"status\":\"ACTIVE\",\"maintenance_id\":\"" + orderId + "\"}");
+        when(outboxRepository.findPendingMessages(50)).thenReturn(List.of(row));
+        when(vehicleClient.updateVehicleStatus(vehicleId, orderId, "ACTIVE")).thenReturn(true);
+
+        relay().publishPendingMessages();
+
+        verify(vehicleClient).updateVehicleStatus(vehicleId, orderId, "ACTIVE");
+        verify(outboxRepository).markAsSent(id);
+    }
+
+    @Test
+    @DisplayName("VEHICLE_CALL sin destino se marca fallido sin llamar a MS Vehiculos")
+    void shouldFailVehicleLockWithoutDestination() {
+        UUID id = UUID.randomUUID();
+        OutboxMessage row = vehicleCallRow(id, UUID.randomUUID(), UUID.randomUUID());
+        row.setDestination(null);
+        when(outboxRepository.findPendingMessages(50)).thenReturn(List.of(row));
+
+        relay().publishPendingMessages();
+
+        verify(outboxRepository).markAsFailed(argThat(failed -> failed.equals(id)), any());
+        verifyNoInteractions(vehicleClient, eventPublisher);
     }
 
     @Test
