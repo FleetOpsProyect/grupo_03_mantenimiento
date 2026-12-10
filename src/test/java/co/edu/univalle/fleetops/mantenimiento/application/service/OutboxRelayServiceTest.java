@@ -5,9 +5,13 @@ import co.edu.univalle.fleetops.mantenimiento.domain.model.enums.OutboxStatus;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.out.EventPublisherPort;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.out.EventPublisherPort.OutboundEvent;
 import co.edu.univalle.fleetops.mantenimiento.domain.port.out.OutboxRepositoryPort;
+import co.edu.univalle.fleetops.mantenimiento.domain.port.out.VehicleServiceClientPort;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -31,9 +35,121 @@ class OutboxRelayServiceTest {
     private OutboxRepositoryPort outboxRepository;
     @Mock
     private EventPublisherPort eventPublisher;
+    @Mock
+    private VehicleServiceClientPort vehicleClient;
 
     private OutboxRelayService relay() {
-        return new OutboxRelayService(outboxRepository, eventPublisher, 50);
+        return new OutboxRelayService(outboxRepository, eventPublisher, vehicleClient, 50);
+    }
+
+    private static OutboxMessage vehicleCallRow(UUID id, UUID orderId, UUID vehicleId) {
+        return OutboxMessage.builder()
+                .id(id)
+                .aggregateId(orderId)
+                .eventType("VEHICLE_CALL")
+                .destination("/vehicles/" + vehicleId + "/status")
+                .routingKey("/vehicles/" + vehicleId + "/status")
+                .payload("{\"status\":\"IN_MAINTENANCE\",\"maintenance_id\":\"" + orderId + "\"}")
+                .status(OutboxStatus.PENDING)
+                .retryCount(0)
+                .build();
+    }
+
+    @Test
+    @DisplayName("VEHICLE_CALL se reintenta como PUT a MS Vehiculos y no se publica en SNS")
+    void shouldRetryVehicleLockOverHttp() {
+        UUID id = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        UUID vehicleId = UUID.randomUUID();
+        when(outboxRepository.findPendingMessages(50)).thenReturn(List.of(vehicleCallRow(id, orderId, vehicleId)));
+        when(vehicleClient.updateVehicleStatus(vehicleId, orderId, "IN_MAINTENANCE")).thenReturn(true);
+
+        relay().publishPendingMessages();
+
+        verify(vehicleClient).updateVehicleStatus(vehicleId, orderId, "IN_MAINTENANCE");
+        verifyNoInteractions(eventPublisher);
+        verify(outboxRepository).markAsSent(id);
+        verify(outboxRepository, never()).markAsFailed(any(), any());
+    }
+
+    @Test
+    @DisplayName("VEHICLE_CALL sin confirmacion de MS Vehiculos queda para reintento")
+    void shouldMarkVehicleLockFailedWhenVehiclesRejects() {
+        UUID id = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        UUID vehicleId = UUID.randomUUID();
+        when(outboxRepository.findPendingMessages(50)).thenReturn(List.of(vehicleCallRow(id, orderId, vehicleId)));
+        when(vehicleClient.updateVehicleStatus(vehicleId, orderId, "IN_MAINTENANCE")).thenReturn(false);
+
+        relay().publishPendingMessages();
+
+        verify(outboxRepository).markAsFailed(argThat(failed -> failed.equals(id)), any());
+        verify(outboxRepository, never()).markAsSent(any());
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   ", "no-es-json", "{}", "{\"status\":5}", "{\"status\":\"  \"}"})
+    @DisplayName("VEHICLE_CALL sin un status valido en el payload bloquea el vehiculo con IN_MAINTENANCE")
+    void shouldDefaultVehicleStatusWhenPayloadHasNoValidStatus(String payload) {
+        UUID id = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        UUID vehicleId = UUID.randomUUID();
+        OutboxMessage row = vehicleCallRow(id, orderId, vehicleId);
+        row.setPayload(payload);
+        when(outboxRepository.findPendingMessages(50)).thenReturn(List.of(row));
+        when(vehicleClient.updateVehicleStatus(vehicleId, orderId, "IN_MAINTENANCE")).thenReturn(true);
+
+        relay().publishPendingMessages();
+
+        verify(vehicleClient).updateVehicleStatus(vehicleId, orderId, "IN_MAINTENANCE");
+        verify(outboxRepository).markAsSent(id);
+    }
+
+    @Test
+    @DisplayName("VEHICLE_CALL usa el status que trae el payload")
+    void shouldUseVehicleStatusFromPayload() {
+        UUID id = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        UUID vehicleId = UUID.randomUUID();
+        OutboxMessage row = vehicleCallRow(id, orderId, vehicleId);
+        row.setPayload("{\"status\":\"ACTIVE\",\"maintenance_id\":\"" + orderId + "\"}");
+        when(outboxRepository.findPendingMessages(50)).thenReturn(List.of(row));
+        when(vehicleClient.updateVehicleStatus(vehicleId, orderId, "ACTIVE")).thenReturn(true);
+
+        relay().publishPendingMessages();
+
+        verify(vehicleClient).updateVehicleStatus(vehicleId, orderId, "ACTIVE");
+        verify(outboxRepository).markAsSent(id);
+    }
+
+    @Test
+    @DisplayName("VEHICLE_CALL sin destino se marca fallido sin llamar a MS Vehiculos")
+    void shouldFailVehicleLockWithoutDestination() {
+        UUID id = UUID.randomUUID();
+        OutboxMessage row = vehicleCallRow(id, UUID.randomUUID(), UUID.randomUUID());
+        row.setDestination(null);
+        when(outboxRepository.findPendingMessages(50)).thenReturn(List.of(row));
+
+        relay().publishPendingMessages();
+
+        verify(outboxRepository).markAsFailed(argThat(failed -> failed.equals(id)), any());
+        verifyNoInteractions(vehicleClient, eventPublisher);
+    }
+
+    @Test
+    @DisplayName("VEHICLE_CALL con un destino invalido se marca fallido sin llamar a MS Vehiculos")
+    void shouldFailVehicleLockWithInvalidDestination() {
+        UUID id = UUID.randomUUID();
+        OutboxMessage row = vehicleCallRow(id, UUID.randomUUID(), UUID.randomUUID());
+        row.setDestination("mantenimiento.finalizado");
+        when(outboxRepository.findPendingMessages(50)).thenReturn(List.of(row));
+
+        relay().publishPendingMessages();
+
+        verify(outboxRepository).markAsFailed(argThat(failed -> failed.equals(id)), any());
+        verifyNoInteractions(vehicleClient, eventPublisher);
     }
 
     private static OutboxMessage completedEventRow(UUID id, String payload) {
